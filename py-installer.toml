@@ -26,3 +26,12 @@ code = "import markdown_it, PIL, tkinter; tkinter.Tcl()"
 [[associate]]
 ext = [".md", ".markdown", ".mdown", ".mkd"]
 description = "Documento Markdown"
+
+[[associate]]
+ext = [".srt", ".vtt"]
+description = "Subtítulos (se importan como transcripción)"
+role = "viewer"
+
+[[associate]]
+ext = [".mdtema"]
+description = "Tema de transcripción de md-reader"

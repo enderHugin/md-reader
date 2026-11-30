@@ -17,7 +17,7 @@ import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "md-reader"
-APP_VERSION = "0.2.4"
+APP_VERSION = "0.2.5"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 try:
@@ -298,7 +298,7 @@ También vale un poco de HTML para lo que Markdown no tiene. Se ve el resultado,
 
 ## Transcripciones (subtítulos)
 
-**Más → Importar subtítulos** convierte un `.srt`, un `.vtt` o un texto con líneas como `[00:10:01] ANA texto` en una transcripción: una intervención por párrafo, con el tiempo, quién habla y lo que dice.
+**Doble clic en un `.srt` o `.vtt`** (o abrirlo con *Abrir*), o **Más → Importar subtítulos**, convierte un `.srt`, un `.vtt` o un texto con líneas como `[00:10:01] ANA texto` en una transcripción: una intervención por párrafo, con el tiempo, quién habla y lo que dice.
 
 - Reconoce a los hablantes escritos como `ANA: …`, `[Ana] …`, `<v Ana>` o en MAYÚSCULAS al principio.
 - Puede juntar en un párrafo lo que alguien dice seguido, y dejar margen a la izquierda.
@@ -319,7 +319,7 @@ También vale un poco de HTML para lo que Markdown no tiene. Se ve el resultado,
 
 - **Guardar como tema…** guarda los de la transcripción abierta; **Aplicar este tema** los pone en ella.
 - Lo que es por hablante va por su nombre: si «JUEZA» era morada, en la próxima transcripción también. Los hablantes que no estén en el tema reciben, por orden, los estilos que sobren.
-- **Exportar…** e **Importar…** pasan un tema a un archivo `.mdtema` y al revés, por ejemplo para dárselo a otra persona.
+- **Exportar…** e **Importar…** pasan un tema a un archivo `.mdtema` y al revés, por ejemplo para dárselo a otra persona. Hacer doble clic en un `.mdtema` también lo añade.
 - **Usarlo al importar subtítulos** lo deja elegido por defecto en *Importar subtítulos*, donde también se puede elegir otro.
 
 ## Exportar a HTML
@@ -1716,6 +1716,7 @@ def export_html(src, title="Documento", base_dir=None, breaks=True):
 
 
 THEME_EXT = ".mdtema"
+SUBTITLE_EXTS = (".srt", ".vtt")
 
 
 def themes_dir():
@@ -3242,7 +3243,10 @@ class App:
         self.set_mode(self.mode, first=True)
         root.protocol("WM_DELETE_WINDOW", self.quit)
         self._bind_keys()
-        if path:
+        if path and os.path.splitext(path)[1].lower() in SUBTITLE_EXTS + (THEME_EXT,):
+            self.show_text(WELCOME, None)            # abierto con doble clic en un .srt o un tema
+            root.after(300, lambda: self.open_path(path))
+        elif path:
             self.open_path(path)
         else:
             self.show_text(WELCOME, None)
@@ -3626,11 +3630,17 @@ class App:
             return
         d = os.path.dirname(self.path) if self.path else self.cfg.get("last_dir") or os.path.expanduser("~")
         p = filedialog.askopenfilename(parent=self.root, initialdir=d, title="Abrir",
-                                       filetypes=[("Markdown", "*.md *.markdown *.mdown *.mkd *.txt"), ("Todos", "*.*")])
+                                       filetypes=[("Markdown", "*.md *.markdown *.mdown *.mkd *.txt"),
+                                                  ("Subtítulos (se importan)", "*.srt *.vtt"), ("Todos", "*.*")])
         if p:
             self.open_path(p, confirm=False)
 
     def open_path(self, p, confirm=True):
+        ext = os.path.splitext(p)[1].lower()
+        if ext in SUBTITLE_EXTS:                 # un .srt / .vtt: se importa como transcripcion
+            return self.import_subtitles(p, confirm=confirm)
+        if ext == THEME_EXT:                     # un tema: se anade a los temas
+            return self.import_theme_file(p)
         if confirm and not self.confirm_discard():
             return
         p = os.path.abspath(p)
@@ -3697,10 +3707,11 @@ class App:
         self.flash("Exportado: %s (con botón de modo claro / oscuro)" % os.path.basename(p))
 
     # ---- transcripciones -------------------------------------------------------------------------
-    def import_subtitles(self):
-        d = self.cfg.get("last_dir") or os.path.expanduser("~")
-        p = filedialog.askopenfilename(parent=self.root, initialdir=d, title="Importar subtítulos",
-                                       filetypes=[("Subtítulos", "*.srt *.vtt *.txt"), ("Todos", "*.*")])
+    def import_subtitles(self, p=None, confirm=True):
+        if not p:
+            d = self.cfg.get("last_dir") or os.path.expanduser("~")
+            p = filedialog.askopenfilename(parent=self.root, initialdir=d, title="Importar subtítulos",
+                                           filetypes=[("Subtítulos", "*.srt *.vtt *.txt"), ("Todos", "*.*")])
         if not p:
             return
         raw = open(p, "rb").read()
@@ -3718,7 +3729,7 @@ class App:
         dlg = ImportSubtitlesDialog(self, cues, os.path.basename(p))
         self.root.wait_window(dlg.top)
         opt = dlg.result
-        if not opt or not self.confirm_discard():
+        if not opt or (confirm and not self.confirm_discard()):
             return
         groups = group_cues(cues, merge=opt["merge"], gap=opt["gap"], carry=opt["carry"])
         title = os.path.splitext(os.path.basename(p))[0]
@@ -3738,6 +3749,27 @@ class App:
             self.set_mode("ver")
         self.flash("Importados %d subtítulos en %d intervenciones" % (len(cues), len(groups)))
         self.transcript_style()
+
+    def import_theme_file(self, p):
+        """Doble clic en un .mdtema: se anade a los temas (y, si hay una transcripcion abierta, se puede aplicar)."""
+        try:
+            th = load_theme(p)
+        except Exception as e:
+            messagebox.showwarning(APP_NAME, "Ese archivo no es un tema de md-reader:\n%s" % e, parent=self.root)
+            return
+        name = (th.get("name") or os.path.splitext(os.path.basename(p))[0]).strip()
+        dst = theme_path(name)
+        if os.path.abspath(dst) != os.path.abspath(p):
+            if os.path.exists(dst) and not messagebox.askyesno(APP_NAME, "Ya hay un tema «%s». ¿Sustituirlo?" % name, parent=self.root):
+                return
+            save_theme(th, dst)
+        tcfg = transcript_cfg(self.text())
+        if tcfg is not None and messagebox.askyesno(APP_NAME, "Tema «%s» añadido.\n\n¿Aplicarlo a la transcripción abierta?" % name,
+                                                    parent=self.root):
+            self.transcript_set(theme_apply(tcfg, th))
+        elif tcfg is None:
+            messagebox.showinfo(APP_NAME, "Tema «%s» añadido.\n\nPuedes elegirlo al importar subtítulos, o en "
+                                "Estilo de la transcripción → Temas." % name, parent=self.root)
 
     def transcript_style(self, speaker=None):
         tcfg = transcript_cfg(self.text())

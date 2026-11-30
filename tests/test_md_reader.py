@@ -462,6 +462,38 @@ pump(root, 50)
 ok("Hola, ¿qué tal?" in app.text(), "y se deshace con Ctrl+Z")
 app.set_mode("editar")
 
+# abrir un .srt (doble clic) lo importa; abrir un .mdtema lo anade a los temas
+_srtp = os.path.join(_tdir, "vista.srt")
+open(_srtp, "w", encoding="utf-8").write(srt)
+_seen = {}
+_orig_isd = md_reader.ImportSubtitlesDialog
+
+
+class _FakeImp:
+    def __init__(self, app_, cues_, name_):
+        _seen["name"] = name_
+        self.top = tk.Toplevel(root)
+        self.result = {"merge": True, "gap": 3.0, "carry": False, "margin": 0, "theme": None}
+        self.top.after(10, self.top.destroy)
+
+
+md_reader.ImportSubtitlesDialog = _FakeImp
+_ots = md_reader.TranscriptStyleDialog
+md_reader.TranscriptStyleDialog = lambda *a, **k: types.SimpleNamespace(top=types.SimpleNamespace(winfo_exists=lambda: 0))
+app.saved_text = app.text()
+app.open_path(_srtp)
+pump(root, 100)
+ok(_seen.get("name") == "vista.srt" and md_reader.transcript_cfg(app.text()) is not None, "abrir un .srt lo importa como transcripción")
+md_reader.ImportSubtitlesDialog, md_reader.TranscriptStyleDialog = _orig_isd, _ots
+_thp = os.path.join(_tdir, "fuera", "regalo" + md_reader.THEME_EXT)
+_th = md_reader.load_theme(_exp)
+_th["name"] = "Regalo"
+md_reader.save_theme(_th, _thp)
+md_reader.messagebox.askyesno = lambda *a, **k: False
+app.open_path(_thp)
+ok("Regalo" in md_reader.list_themes(), "abrir un .mdtema lo añade a los temas")
+app.saved_text = app.text()
+
 # exportar a HTML: pagina completa con boton claro/oscuro
 _eh = md_reader.export_html("# Título\n\n- [x] hecho\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n" + tmd, "Título")
 ok(_eh.startswith("<!DOCTYPE html>") and 'id="theme"' in _eh and 'data-theme="dark"' in _eh and "localStorage" in _eh,
