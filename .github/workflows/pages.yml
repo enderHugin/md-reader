@@ -93,6 +93,8 @@ jobs:
           fi
           # y al reves: pegar lo que hay en el portapapeles (con formato) como Markdown
           "$PY" -c "import sys, tkinter as tk; sys.path.insert(0, sys.argv[1]); import md_reader as m; r = tk.Tk(); r.withdraw(); h = m.get_clipboard_html(r); print(repr((h or '')[:300])); md = m.html_to_md(h or ''); print(md); sys.exit(0 if '**negrita**' in md and 'Hola' in md else 1)" "$P"
+          # botón derecho de los .srt: «Crear Markdown con md-reader» (poner y quitar)
+          "$PY" -c "import sys, winreg; sys.path.insert(0, sys.argv[1]); import md_reader as m; m.set_srt_context_menu(True); on = m.srt_context_menu_on(); k = winreg.OpenKey(winreg.HKEY_CURRENT_USER, m.SRT_VERB % '.srt' + chr(92) + 'command'); cmd = winreg.QueryValue(k, None); print(cmd); m.set_srt_context_menu(False); sys.exit(0 if on and '--md' in cmd and 'md_reader.py' in cmd and not m.srt_context_menu_on() else 1)" "$P"
       - name: Registro (si algo falla)
         if: failure()
         shell: bash

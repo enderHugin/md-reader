@@ -1,6 +1,10 @@
 <!-- NOVEDADES.md -->
 # Novedades de md-reader
 
+## 0.2.6 — 2026-11-30
+- **Cada .srt con su .md**: al abrir `archivo.srt`, si ya existe `archivo.md` al lado se abre ese (con lo que hayas corregido); si no, se importa y se guarda ahí. Es una casilla en *Más*, puesta de serie.
+- **Windows: «Crear Markdown con md-reader» en el botón derecho de los .srt y .vtt** del Explorador, aunque se abran con otro programa (un reproductor, por ejemplo). Se pone y se quita con su casilla en *Más*.
+
 ## 0.2.5 — 2026-11-30
 - **Doble clic en un `.srt` o `.vtt`** abre md-reader importándolo como transcripción (con el tema que tengas por defecto). También desde *Abrir*.
 - **Doble clic en un tema `.mdtema`** lo añade a tus temas y, si hay una transcripción abierta, ofrece aplicarlo.

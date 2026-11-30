@@ -17,7 +17,7 @@ import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "md-reader"
-APP_VERSION = "0.2.5"
+APP_VERSION = "0.2.6"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 try:
@@ -302,6 +302,8 @@ También vale un poco de HTML para lo que Markdown no tiene. Se ve el resultado,
 
 - Reconoce a los hablantes escritos como `ANA: …`, `[Ana] …`, `<v Ana>` o en MAYÚSCULAS al principio.
 - Puede juntar en un párrafo lo que alguien dice seguido, y dejar margen a la izquierda.
+- Con la casilla *Más → Al abrir un .srt, usar su .md* (puesta de serie), abrir `archivo.srt` abre `archivo.md` si ya está al lado; si no, lo importa y lo guarda ahí.
+- En Windows, la casilla *Más → «Crear Markdown con md-reader» en el botón derecho de los .srt* añade esa opción al botón derecho del Explorador, aunque los .srt se abran con otro programa.
 - Lo que no lleva nombre queda aparte y sin hablante (o, si lo eliges al importar, para quien hablaba antes).
 - Para arreglar a mano, **botón derecho sobre una intervención**:
   - **Hablante de esta intervención**: elige otro, «sin hablante» o **Nuevo hablante…**.
@@ -1713,6 +1715,55 @@ def export_html(src, title="Documento", base_dir=None, breaks=True):
             'else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>\n'
             '</head>\n<body>\n<button id="theme" type="button" aria-label="Cambiar entre modo claro y oscuro"></button>\n'
             '%s\n<script>%s</script>\n</body>\n</html>\n' % (APP_VERSION, _html.escape(title), EXPORT_CSS, body, EXPORT_JS))
+
+
+SRT_VERB = r"Software\Classes\SystemFileAssociations\%s\shell\md-reader.crear-md"
+
+
+def _launch_cmd(*args):
+    exe = sys.executable
+    w = os.path.join(os.path.dirname(exe), "pythonw.exe")
+    if os.path.basename(exe).lower() == "python.exe" and os.path.exists(w):
+        exe = w
+    return " ".join(['"%s"' % exe, '"%s"' % os.path.abspath(__file__)] + list(args))
+
+
+def srt_context_menu_on():
+    if sys.platform != "win32":
+        return False
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SRT_VERB % ".srt" + r"\command"):
+            return True
+    except OSError:
+        return False
+
+
+def set_srt_context_menu(on):
+    """Windows: «Crear Markdown con md-reader» en el boton derecho de los .srt y .vtt (solo este usuario), valga
+    el programa que los abra con doble clic."""
+    import winreg
+    for ext in (".srt", ".vtt"):
+        key = SRT_VERB % ext
+        if on:
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as k:
+                winreg.SetValueEx(k, "MUIVerb", 0, winreg.REG_SZ, "Crear Markdown con md-reader")
+                ico = os.path.join(HERE, "icon.ico")
+                if os.path.exists(ico):
+                    winreg.SetValueEx(k, "Icon", 0, winreg.REG_SZ, ico)
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key + r"\command") as k:
+                winreg.SetValueEx(k, "", 0, winreg.REG_SZ, _launch_cmd("--md", '"%1"'))
+        else:
+            for sub in (key + r"\command", key):
+                try:
+                    winreg.DeleteKey(winreg.HKEY_CURRENT_USER, sub)
+                except OSError:
+                    pass
+    try:
+        import ctypes
+        ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
+    except Exception:
+        pass
 
 
 THEME_EXT = ".mdtema"
@@ -3418,6 +3469,13 @@ class App:
         m.add_separator()
         m.add_command(label="Importar subtítulos (.srt, .vtt)…", command=self.import_subtitles)
         m.add_command(label="Estilo de la transcripción…", command=self.transcript_style)
+        self.srt_md_var = tk.BooleanVar(value=self.cfg.get("srt_sidecar", True))
+        m.add_checkbutton(label="Al abrir un .srt, usar su .md (abrirlo si ya está; si no, crearlo al lado)",
+                          variable=self.srt_md_var, command=self.toggle_srt_sidecar)
+        if sys.platform == "win32":
+            self.srt_menu_var = tk.BooleanVar(value=srt_context_menu_on())
+            m.add_checkbutton(label="«Crear Markdown con md-reader» en el botón derecho de los .srt",
+                              variable=self.srt_menu_var, command=self.toggle_srt_context_menu)
         m.add_separator()
         if sys.platform == "win32":
             m.add_command(label="Abrir los .md con md-reader", command=self.associate_md)
@@ -3638,6 +3696,14 @@ class App:
     def open_path(self, p, confirm=True):
         ext = os.path.splitext(p)[1].lower()
         if ext in SUBTITLE_EXTS:                 # un .srt / .vtt: se importa como transcripcion
+            side = os.path.splitext(os.path.abspath(p))[0] + ".md"
+            if self.cfg.get("srt_sidecar", True) or getattr(self, "_force_sidecar", False):
+                self._force_sidecar = False
+                if os.path.exists(side):                 # ya se importo antes: se abre su .md
+                    self.open_path(side, confirm=confirm)
+                    self.flash("Abierto %s (el Markdown de este .srt)" % os.path.basename(side))
+                    return
+                return self.import_subtitles(p, confirm=confirm, save_to=side)
             return self.import_subtitles(p, confirm=confirm)
         if ext == THEME_EXT:                     # un tema: se anade a los temas
             return self.import_theme_file(p)
@@ -3707,7 +3773,7 @@ class App:
         self.flash("Exportado: %s (con botón de modo claro / oscuro)" % os.path.basename(p))
 
     # ---- transcripciones -------------------------------------------------------------------------
-    def import_subtitles(self, p=None, confirm=True):
+    def import_subtitles(self, p=None, confirm=True, save_to=None):
         if not p:
             d = self.cfg.get("last_dir") or os.path.expanduser("~")
             p = filedialog.askopenfilename(parent=self.root, initialdir=d, title="Importar subtítulos",
@@ -3745,6 +3811,12 @@ class App:
         self.show_text(md, None)
         self.suggest_name = title + ".md"
         self.cfg["last_dir"] = os.path.dirname(p)
+        if save_to and not os.path.exists(save_to):          # el .md junto al .srt
+            self.encoding, self.newline, self._bom = "utf-8", "\n", False
+            if self._write(save_to):
+                self.path = save_to
+                self._remember(save_to)
+                self._update_title()
         if self.mode == "editar":
             self.set_mode("ver")
         self.flash("Importados %d subtítulos en %d intervenciones" % (len(cues), len(groups)))
@@ -4624,6 +4696,19 @@ class App:
         self.find_info.configure(text="%d de %d" % (self._find_pos + 1, len(hits)))
 
     # -- varios -----------------------------------------------------------------------------------
+    def toggle_srt_sidecar(self):
+        self.cfg["srt_sidecar"] = bool(self.srt_md_var.get())
+        self.save_cfg()
+
+    def toggle_srt_context_menu(self):
+        on = bool(self.srt_menu_var.get())
+        try:
+            set_srt_context_menu(on)
+            self.flash("Botón derecho de los .srt: «Crear Markdown con md-reader» %s" % ("añadido" if on else "quitado"))
+        except Exception as e:
+            self.srt_menu_var.set(not on)
+            messagebox.showerror(APP_NAME, "No se pudo: %s" % e, parent=self.root)
+
     def associate_md(self):
         """Windows: md-reader aparece en "Abrir con" para .md y .markdown (solo para este usuario)."""
         try:
@@ -4697,6 +4782,8 @@ def main():
             pass
     root = tk.Tk(className="md-reader")
     path = next((a for a in sys.argv[1:] if not a.startswith("-")), None)
+    if "--md" in sys.argv[1:]:          # «Crear Markdown con md-reader» (botón derecho de un .srt): siempre su .md
+        App._force_sidecar = True
     app = App(root, path)
     if sys.platform == "darwin":
         # macOS no pasa el archivo como argumento: lo manda con un evento (doble clic, "Abrir con", arrastrar al icono)
