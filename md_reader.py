@@ -17,7 +17,7 @@ import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "md-reader"
-APP_VERSION = "0.2.7"
+APP_VERSION = "0.2.8"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 try:
@@ -336,7 +336,8 @@ También vale un poco de HTML para lo que Markdown no tiene. Se ve el resultado,
 
 - `[texto](#titulo-de-la-seccion)` lleva a un título. El nombre es el título en minúsculas y con guiones, como en GitHub.
 - También llevan a un sitio marcado con HTML, como `<a id="vista"></a>` justo antes de una sección: `[la vista](#vista)`.
-- Para volver adonde estabas: **Alt+←**, el botón «atrás» del ratón o un enlace `<a href="javascript:history.back()">↩ Volver</a>`.
+- Para volver adonde estabas: el botón **«↩ Volver a …»** que aparece arriba a la derecha tras seguir un enlace (aunque el documento no tenga enlaces de vuelta), **Alt+←**, el botón «atrás» del ratón o un enlace `<a href="javascript:history.back()">↩ Volver</a>`.
+- Al exportar a HTML, con la casilla *Más → Al exportar a HTML, botón «Volver» para los enlaces internos* (puesta de serie), la página también tiene ese botón.
 - Al llegar, la línea de destino se resalta un momento.
 
 ## Copiar y pegar con Word, Writer…
@@ -1669,9 +1670,55 @@ def _embed_images(h, base_dir):
     return re.sub(r'(<img\b[^>]*?\ssrc=)"([^"]*)"', rep, h)
 
 
-def export_html(src, title="Documento", base_dir=None, breaks=True):
+EXPORT_BACK_CSS = """
+#mdr-volver { position: fixed; top: 14px; right: 64px; height: 40px; padding: 0 16px; border-radius: 20px;
+  border: none; background: var(--link); color: #fff; font: 600 14px system-ui, -apple-system, "Segoe UI", sans-serif;
+  cursor: pointer; box-shadow: 0 1px 6px rgba(0,0,0,.2); max-width: calc(100vw - 100px); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+#mdr-volver[hidden] { display: none; }
+@media print { #mdr-volver { display: none; } }
+"""
+
+EXPORT_BACK_JS = """
+(function () {
+  var stack = [], btn = document.getElementById('mdr-volver');
+  function section(y) {
+    var hs = document.querySelectorAll('h1,h2,h3,h4,h5,h6'), name = null;
+    for (var i = 0; i < hs.length; i++) {
+      if (hs[i].getBoundingClientRect().top + window.scrollY <= y + 8) name = hs[i].textContent; else break;
+    }
+    return name;
+  }
+  function update() {
+    if (!stack.length) { btn.hidden = true; return; }
+    var n = stack[stack.length - 1].n;
+    btn.textContent = '\u21a9 Volver' + (n ? ' a \u00ab' + n + '\u00bb' : '');
+    btn.hidden = false;
+  }
+  var pending = null;            // el salto que acabamos de hacer (algunos navegadores lo anuncian con popstate)
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!a || a.getAttribute('href').length < 2 || a.hash === location.hash) return;
+    stack.push({ y: window.scrollY, n: section(window.scrollY + 60) });
+    pending = a.hash;
+    setTimeout(update, 0);
+  });
+  window.addEventListener('hashchange', function () { setTimeout(function () { pending = null; }, 0); });
+  btn.addEventListener('click', function () { history.back(); });
+  window.addEventListener('popstate', function () {
+    if (pending && location.hash === pending) { pending = null; return; }
+    var s = stack.pop();
+    if (s) setTimeout(function () { window.scrollTo(0, s.y); }, 0);
+    update();
+  });
+})();
+"""
+
+
+def export_html(src, title="Documento", base_dir=None, breaks=True, back_buttons=False):
     """Markdown -> pagina HTML completa: estilos propios con modo claro y oscuro (boton arriba a la derecha,
-    recuerda la eleccion), anclas en los titulos, casillas, imagenes dentro y transcripciones en columnas."""
+    recuerda la eleccion), anclas en los titulos, casillas, imagenes dentro y transcripciones en columnas.
+    back_buttons: si hay enlaces internos, un boton «Volver» que aparece al seguir uno y regresa adonde se estaba."""
     if MarkdownIt is None:
         body = "<pre>%s</pre>" % _html.escape(src)
     else:
@@ -1715,13 +1762,17 @@ def export_html(src, title="Documento", base_dir=None, breaks=True):
         body = re.sub(r"<li>\[( |x|X)\] ", lambda m: '<li class="task"><input type="checkbox" disabled%s>' %
                       (" checked" if m.group(1) != " " else ""), body)
         body = _embed_images(body, base_dir)
+    back = back_buttons and re.search(r'href="#[^"]', body)
+    css = EXPORT_CSS + (EXPORT_BACK_CSS if back else "")
+    if back:
+        body = '<button id="mdr-volver" type="button" hidden></button>\n' + body + "\n<script>%s</script>" % EXPORT_BACK_JS
     return ('<!DOCTYPE html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             '<meta name="generator" content="md-reader %s">\n<title>%s</title>\n<style>%s</style>\n'
             '<script>try{var t=localStorage.getItem("md-reader-theme");if(t)document.documentElement.setAttribute("data-theme",t);'
             'else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>\n'
             '</head>\n<body>\n<button id="theme" type="button" aria-label="Cambiar entre modo claro y oscuro"></button>\n'
-            '%s\n<script>%s</script>\n</body>\n</html>\n' % (APP_VERSION, _html.escape(title), EXPORT_CSS, body, EXPORT_JS))
+            '%s\n<script>%s</script>\n</body>\n</html>\n' % (APP_VERSION, _html.escape(title), css, body, EXPORT_JS))
 
 
 SRT_VERB = r"Software\Classes\SystemFileAssociations\%s\shell\md-reader.crear-md"
@@ -3489,6 +3540,10 @@ class App:
         m.add_command(label="Guía de formatos              F1", command=self.show_guide)
         m.add_command(label="Copiar todo con formato (para Word…)", command=self.copy_rich_all)
         m.add_command(label="Exportar a HTML…", command=self.export_html)
+        self.export_back_var = tk.BooleanVar(value=self.cfg.get("export_back", True))
+        m.add_checkbutton(label="Al exportar a HTML, botón «Volver» para los enlaces internos",
+                          variable=self.export_back_var,
+                          command=lambda: (self.cfg.__setitem__("export_back", bool(self.export_back_var.get())), self.save_cfg()))
         m.add_separator()
         m.add_command(label="Importar subtítulos (.srt, .vtt)…", command=self.import_subtitles)
         m.add_command(label="Estilo de la transcripción…", command=self.transcript_style)
@@ -3622,6 +3677,8 @@ class App:
         if mode not in dict(MODES):
             return
         self.mode = mode
+        if getattr(self, "_nav_btn", None) is not None:
+            self.root.after_idle(self._nav_button)
         for p in list(self.body.panes()):
             self.body.forget(p)
         if self.cfg.get("toc"):
@@ -3700,6 +3757,9 @@ class App:
         return self.text() != self.saved_text
 
     def show_text(self, text, path):
+        self._nav_hist = []
+        if getattr(self, "_nav_btn", None) is not None:
+            self._nav_btn.place_forget()
         if path is None:
             self.encoding, self.newline, self._bom = "utf-8", ("\r\n" if sys.platform == "win32" else "\n"), False
         self.editor.delete("1.0", "end")
@@ -3793,7 +3853,7 @@ class App:
         title = re.sub(r"[*_`]", "", m.group(1)).strip() if m else base
         try:
             page = export_html(src, title, os.path.dirname(self.path) if self.path else None,
-                               breaks=self.cfg.get("breaks", True))
+                               breaks=self.cfg.get("breaks", True), back_buttons=self.cfg.get("export_back", True))
             with open(p, "w", encoding="utf-8", newline="\n") as f:
                 f.write(page)
         except Exception as e:
@@ -4611,6 +4671,7 @@ class App:
                 return
             self._nav_hist.append(self.view.index("@0,0"))
             del self._nav_hist[:-50]
+            self.root.after_idle(self._nav_button)
             v = self.view
             target = v.index(mark + " linestart")
             while v.compare(target, "<", "end-1c") and not v.get(target, target + " lineend").strip():
@@ -4641,7 +4702,39 @@ class App:
             self.flash("No hay a dónde volver")
             return "break"
         self.view.yview(self._nav_hist.pop())
+        self._nav_button()
         return "break"
+
+    def _section_at(self, idx):
+        """Titulo de la seccion en la que esta una posicion del lector."""
+        name = None
+        for lvl, text, start, anchor in getattr(self.renderer, "headings", []):
+            try:
+                if self.view.compare(start, "<=", idx):
+                    name = text
+                else:
+                    break
+            except tk.TclError:
+                break
+        return name
+
+    def _nav_button(self):
+        """Boton flotante «↩ Volver» en el lector: aparece tras seguir un enlace interno, aunque el documento no
+        tenga enlaces de vuelta."""
+        b = getattr(self, "_nav_btn", None)
+        if b is None:
+            b = self._nav_btn = tk.Label(self.view, cursor="hand2", padx=12, pady=5, font=(self.ui_family, 10))
+            b.bind("<Button-1>", lambda e: self.nav_back())
+        if not self._nav_hist or self.mode == "editar":
+            b.place_forget()
+            return
+        sec = self._section_at(self._nav_hist[-1])
+        txt = "↩ Volver" + (" a «%s»" % (sec if len(sec) <= 40 else sec[:38] + "…") if sec else "")
+        if len(self._nav_hist) > 1:
+            txt += "  (%d)" % len(self._nav_hist)
+        b.configure(text=txt, bg=self.c["acc"], fg="white", activebackground=self.c["acc"])
+        b.place(relx=1.0, x=-28, y=12, anchor="ne")
+        b.lift()
 
     def _flash_line(self, mark):
         """Resalta un momento la linea de destino, para ver adonde ha llevado el enlace."""

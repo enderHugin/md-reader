@@ -1,6 +1,10 @@
 <!-- NOVEDADES.md -->
 # Novedades de md-reader
 
+## 0.2.8 — 2026-12-01
+- **Botón «↩ Volver a …» en el lector**: aparece arriba a la derecha al seguir un enlace interno, con el nombre de la sección de la que vienes, aunque el documento no tenga enlaces de vuelta. Si saltas varias veces, va deshaciendo el camino.
+- **Exportar a HTML con botón «Volver»**: casilla en *Más* (puesta de serie). Si el documento tiene enlaces internos, la página exportada muestra ese mismo botón al seguir uno, y también funciona el «atrás» del navegador.
+
 ## 0.2.7 — 2026-12-01
 - **Los enlaces a sitios marcados con HTML funcionan**: `[la vista](#vista)` lleva a `<a id="vista"></a>` (o a cualquier etiqueta con `id`), además de a los títulos.
 - **Volver**: Alt+←, el botón «atrás» del ratón o un enlace `<a href="javascript:history.back()">↩ Volver</a>` regresan adonde estabas antes de seguir el enlace. Al llegar, la línea de destino se resalta un momento.
