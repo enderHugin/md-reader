@@ -17,7 +17,7 @@ import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "md-reader"
-APP_VERSION = "0.2.6"
+APP_VERSION = "0.2.7"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 try:
@@ -331,6 +331,13 @@ También vale un poco de HTML para lo que Markdown no tiene. Se ve el resultado,
 - Se abre con cualquier navegador y lleva dentro las imágenes, así que funciona sola aunque la mandes.
 - Arriba a la derecha tiene un **botón para cambiar entre modo claro y oscuro**. Al principio sigue el modo del sistema, y recuerda lo que elijas.
 - Las transcripciones salen con sus colores y, si están en columnas, en columnas.
+
+## Enlaces dentro del documento
+
+- `[texto](#titulo-de-la-seccion)` lleva a un título. El nombre es el título en minúsculas y con guiones, como en GitHub.
+- También llevan a un sitio marcado con HTML, como `<a id="vista"></a>` justo antes de una sección: `[la vista](#vista)`.
+- Para volver adonde estabas: **Alt+←**, el botón «atrás» del ratón o un enlace `<a href="javascript:history.back()">↩ Volver</a>`.
+- Al llegar, la línea de destino se resalta un momento.
 
 ## Copiar y pegar con Word, Writer…
 
@@ -2184,10 +2191,21 @@ class Renderer:
             tags.append(name)
         return tags, bool(st.get("bold")), bool(st.get("italic")), bool(st.get("mono")), size * st.get("size", 1.0)
 
+    def _anchor(self, name):
+        """Destino de enlaces #nombre puesto con HTML (<a id="..."> o <a name="...">, o id en cualquier etiqueta)."""
+        name = (name or "").strip()
+        if name and name.lower() not in self.anchors:
+            mark = "id_%d" % len(self.anchors)
+            self.t.mark_set(mark, "end-1c")
+            self.t.mark_gravity(mark, "left")
+            self.anchors[name.lower()] = mark
+
     def _html_block(self, content, base):
         """Un bloque HTML (<div>, <p align=center>, comentarios...): su texto con su estilo; nada se ejecuta."""
         from html.parser import HTMLParser
         r = self
+        for m_ in re.finditer(r"<[a-zA-Z][^>]*?\s(?:id|name)\s*=\s*[\"']([^\"']+)[\"']", re.sub(r"<!--.*?-->", "", content, flags=re.S)):
+            self._anchor(m_.group(1))
         runs = []            # (texto, estilo) ; "\n" separa lineas ; ("HR", None)
         state = {"stack": [], "skip": 0}
 
@@ -2479,6 +2497,10 @@ class Renderer:
                     if ch.content.lstrip().startswith("<!--") or not m:
                         continue                              # comentarios: no se ven
                     closing, name, attrs, selfclose = m.group(1), m.group(2).lower(), m.group(3), m.group(4)
+                    if not closing:
+                        _ida = html_attrs(attrs)
+                        if _ida.get("id") or (name == "a" and _ida.get("name")):
+                            self._anchor(_ida.get("id") or _ida.get("name"))
                     if name == "br":
                         if hstack and merge_styles([x[1] for x in hstack]).get("hide"):
                             continue                          # dentro de algo oculto (display:none)
@@ -3280,6 +3302,7 @@ class App:
         self._render_job = self._hl_job = None
         self._find_hits, self._find_pos = [], -1
         self._ext_changed = False
+        self._nav_hist = []                  # posiciones antes de seguir enlaces internos (para volver)
         self.body_family = _pick_family(root, ["Segoe UI", "SF Pro Text", "Helvetica Neue", "Ubuntu", "Cantarell", "Noto Sans", "DejaVu Sans", "Liberation Sans"], "TkDefaultFont")
         self.mono_family = _pick_family(root, ["Cascadia Mono", "Consolas", "SF Mono", "Menlo", "JetBrains Mono", "DejaVu Sans Mono", "Liberation Mono", "Courier New"], "TkFixedFont")
         self.ui_family = self.body_family
@@ -3566,6 +3589,12 @@ class App:
 
     def _bind_keys(self):
         r = self.root
+        r.bind_all("<Alt-Left>", self.nav_back)              # volver tras seguir un enlace interno
+        for seq in ("<Button-8>", "<XF86Back>"):
+            try:
+                self.view.bind(seq, self.nav_back)
+            except tk.TclError:
+                pass
         for seq, fn in (("<Control-o>", self.ask_open), ("<Control-n>", self.new), ("<Control-s>", self.save),
                         ("<Control-S>", self.save_as), ("<Control-Shift-s>", self.save_as), ("<Control-f>", self.open_find),
                         ("<Control-e>", self.toggle_edit), ("<F5>", lambda: self.reload(force=True)),
@@ -4569,10 +4598,25 @@ class App:
     def follow_link(self, href):
         if not href:
             return
+        if re.match(r"^javascript:\s*history\.(back\(\)|go\(\s*-1\s*\))", href, re.I):
+            return self.nav_back()                       # <a href="javascript:history.back()">Volver</a>
+        if href.lower().startswith("javascript:"):
+            return                                       # nada se ejecuta
         if href.startswith("#"):
-            mark = self.renderer.anchors.get(href[1:].lower())
-            if mark:
-                self.view.yview(mark)
+            from urllib.parse import unquote
+            name = unquote(href[1:]).lower()
+            mark = self.renderer.anchors.get(name) or self.renderer.anchors.get(slugify(name, set()))
+            if not mark:
+                self.flash("No hay ningún «%s» en el documento" % href)
+                return
+            self._nav_hist.append(self.view.index("@0,0"))
+            del self._nav_hist[:-50]
+            v = self.view
+            target = v.index(mark + " linestart")
+            while v.compare(target, "<", "end-1c") and not v.get(target, target + " lineend").strip():
+                target = v.index(target + " +1 lines linestart")     # el destino: la primera linea con algo
+            v.yview(target)
+            self._flash_line(target)
             return
         if re.match(r"^(https?|mailto):", href, re.I):
             webbrowser.open(href)
@@ -4590,6 +4634,29 @@ class App:
                 self.root.after(50, lambda: self.follow_link("#" + frag))
         else:
             self._open_external(p)
+
+    def nav_back(self, *_):
+        """Volver a donde se estaba antes de seguir un enlace interno (Alt+Izquierda o un enlace «Volver»)."""
+        if not self._nav_hist:
+            self.flash("No hay a dónde volver")
+            return "break"
+        self.view.yview(self._nav_hist.pop())
+        return "break"
+
+    def _flash_line(self, mark):
+        """Resalta un momento la linea de destino, para ver adonde ha llevado el enlace."""
+        v = self.view
+        try:
+            line = v.index(mark + " linestart")
+            nxt = v.index("%s +1 lines linestart" % line)
+            while v.compare(nxt, "<", "end-1c") and not v.get(line, nxt).strip():
+                line, nxt = nxt, v.index("%s +1 lines linestart" % nxt)
+            v.tag_configure("navflash", background=self.c["find"])
+            v.tag_add("navflash", line, nxt)
+            v.tag_raise("navflash")
+            self.root.after(900, lambda: v.tag_remove("navflash", "1.0", "end"))
+        except tk.TclError:
+            pass
 
     @staticmethod
     def _open_external(p):

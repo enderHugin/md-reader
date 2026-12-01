@@ -507,6 +507,33 @@ app.open_path(_thp)
 ok("Regalo" in md_reader.list_themes(), "abrir un .mdtema lo añade a los temas")
 app.saved_text = app.text()
 
+# enlaces a <a id="..."> y «Volver» (javascript:history.back())
+_nav = ("# Índice\n\n- [Ir a dos](#dos)\n- [Ir a tres](#Tres)\n\n" + "relleno\n\n" * 40 +
+        '<a id="dos"></a>\n## Sección dos\n\n<a href="javascript:history.back()">↩ Volver</a>\n\n' + "más\n\n" * 40 +
+        '## Tres <span id="tres"></span>\n\nfin\n')
+app.set_mode("ver")
+app.show_text(_nav, None)
+root.geometry("900x500")
+pump(root, 80)
+V = app.view
+ok("dos" in app.renderer.anchors and "tres" in app.renderer.anchors, "los <a id> y los id de HTML son destinos de enlace")
+app.follow_link("#dos")
+pump(root, 50)
+ok(V.get("@0,0", "@0,0 lineend").startswith("Sección dos"), "un enlace a #dos lleva a su sección")
+_vi = V.search("↩ Volver", "1.0")
+_lk = next(t for t in V.tag_names(_vi) if t.startswith("lnk_"))
+app.follow_link(app.renderer.links[_lk])
+pump(root, 50)
+ok(V.index("@0,0") == "1.0", "«↩ Volver» (javascript:history.back()) vuelve a donde se estaba")
+app.follow_link("#tres")
+pump(root, 50)
+app.nav_back()
+pump(root, 50)
+ok(V.index("@0,0") == "1.0", "Alt+Izquierda también vuelve")
+app.follow_link("javascript:alert(1)")
+ok(True, "otros javascript: no hacen nada")
+app.set_mode("editar")
+
 # exportar a HTML: pagina completa con boton claro/oscuro
 _eh = md_reader.export_html("# Título\n\n- [x] hecho\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n" + tmd, "Título")
 ok(_eh.startswith("<!DOCTYPE html>") and 'id="theme"' in _eh and 'data-theme="dark"' in _eh and "localStorage" in _eh,

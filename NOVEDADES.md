@@ -1,6 +1,10 @@
 <!-- NOVEDADES.md -->
 # Novedades de md-reader
 
+## 0.2.7 — 2026-12-01
+- **Los enlaces a sitios marcados con HTML funcionan**: `[la vista](#vista)` lleva a `<a id="vista"></a>` (o a cualquier etiqueta con `id`), además de a los títulos.
+- **Volver**: Alt+←, el botón «atrás» del ratón o un enlace `<a href="javascript:history.back()">↩ Volver</a>` regresan adonde estabas antes de seguir el enlace. Al llegar, la línea de destino se resalta un momento.
+
 ## 0.2.6 — 2026-11-30
 - **Cada .srt con su .md**: al abrir `archivo.srt`, si ya existe `archivo.md` al lado se abre ese (con lo que hayas corregido); si no, se importa y se guarda ahí. Es una casilla en *Más*, puesta de serie.
 - **Windows: «Crear Markdown con md-reader» en el botón derecho de los .srt y .vtt** del Explorador, aunque se abran con otro programa (un reproductor, por ejemplo). Se pone y se quita con su casilla en *Más*.
