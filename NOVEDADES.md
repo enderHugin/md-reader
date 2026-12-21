@@ -1,6 +1,9 @@
 <!-- NOVEDADES.md -->
 # Novedades de md-reader
 
+## 0.2.9 — 2026-12-21
+- **Instalador para Linux** en la página: `bash md-reader-instalar.sh` (o la línea con `curl` que hay allí). Usa el Python de tu sistema con su paquete de Tk (`python3-tk`), que dibuja el texto con fuentes suavizadas, y deja md-reader en el menú de aplicaciones con su acceso `md-reader.desktop`, en el «Abrir con» de los `.md`, `.srt` y `.vtt`. Sin sudo; se quita con `bash ~/.local/share/md-reader/uninstall.sh`.
+
 ## 0.2.8 — 2026-12-01
 - **Botón «↩ Volver a …» en el lector**: aparece arriba a la derecha al seguir un enlace interno, con el nombre de la sección de la que vienes, aunque el documento no tenga enlaces de vuelta. Si saltas varias veces, va deshaciendo el camino.
 - **Exportar a HTML con botón «Volver»**: casilla en *Más* (puesta de serie). Si el documento tiene enlaces internos, la página exportada muestra ese mismo botón al seguir uno, y también funciona el «atrás» del navegador.

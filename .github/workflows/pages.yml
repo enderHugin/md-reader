@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: enderHugin/py-installer
-          ref: 1bc06cd8d4e19af1747eb08e122b3902f0ad8d13
+          ref: 6da195a4d82105790fb3e3fa8faff465b7ef7c24
           path: _pyi
       - name: Montar y servir el sitio en local
         shell: bash
@@ -115,7 +115,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: enderHugin/py-installer
-          ref: 1bc06cd8d4e19af1747eb08e122b3902f0ad8d13
+          ref: 6da195a4d82105790fb3e3fa8faff465b7ef7c24
           path: _pyi
       - name: Montar y servir el sitio en local
         shell: bash
@@ -171,12 +171,49 @@ jobs:
         run: |
           for f in "$LOCALAPPDATA/md-reader/logs/instalacion.log" "$HOME/Library/Application Support/md-reader/logs/instalacion.log"; do [ -f "$f" ] && tail -n 80 "$f"; done; true
 
+  instalar-linux:
+    # Linux, con el Python del sistema (python3-tk): instala, deja el .desktop y md-reader arranca.
+    # Aparte, como macOS: no retrasa la publicacion
+    runs-on: ubuntu-latest
+    env:
+      MD_READER_NO_LAUNCH: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: enderHugin/py-installer
+          ref: 6da195a4d82105790fb3e3fa8faff465b7ef7c24
+          path: _pyi
+      - name: Montar, servir e instalar
+        run: |
+          sudo apt-get update -qq > /dev/null
+          sudo apt-get install -y -qq python3-tk xvfb desktop-file-utils > /dev/null
+          python3 -m pip install -q pillow
+          python3 _pyi/pyi.py build --app . --base http://127.0.0.1:8765 --out _site
+          (cd _site && nohup python3 -m http.server 8765 --bind 127.0.0.1 > ../http.log 2>&1 &)
+          for i in $(seq 1 20); do curl -fsS --max-time 2 http://127.0.0.1:8765/dl/update.json > /dev/null && break; sleep 1; done
+          bash _site/dl/md-reader-instalar.sh | tee /tmp/out.txt
+          grep -q "usando el Python del sistema" /tmp/out.txt
+      - name: Comprobar
+        run: |
+          P="$HOME/.local/share/md-reader/app"; PY="$P/.venv/bin/python"; D="$HOME/.local/share/applications/md-reader.desktop"
+          cat "$D"
+          desktop-file-validate "$D" || true
+          grep -q "^Exec=.*md_reader.py\" %f" "$D"
+          grep -q "text/markdown" "$D" && grep -q "application/x-subrip" "$D"
+          "$PY" "$P/pyi_update.py" "$P/md_reader.py" check | grep -q '"state": "same"'
+          printf '# Hola\n\nTexto **negrita**.\n' > /tmp/prueba.md
+          xvfb-run -a "$PY" -c "import sys, tkinter as tk; sys.path.insert(0, sys.argv[1]); import md_reader as m; r = tk.Tk(); a = m.App(r, '/tmp/prueba.md'); r.update(); a.set_mode('ver'); r.update(); t = a.view.get('1.0', 'end'); print(t); sys.exit(0 if 'Texto negrita.' in t else 1)" "$P"
+      - name: Registro (si algo falla)
+        if: failure()
+        run: tail -n 80 "$HOME/.local/share/md-reader/logs/instalacion.log" || true
+
   build:
     needs: [pruebas, instalar]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: enderHugin/py-installer@1bc06cd8d4e19af1747eb08e122b3902f0ad8d13
+      - uses: enderHugin/py-installer@6da195a4d82105790fb3e3fa8faff465b7ef7c24
         with:
           base-url: https://enderhugin.github.io/md-reader
       - uses: actions/upload-pages-artifact@v3

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>md-reader · lee y edita Markdown</title>
-<meta name="description" content="md-reader lee Markdown con su formato de verdad y lo edita tal cual, en modo claro u oscuro. Lector, editor y los dos a la vez. Gratis, para Windows y macOS.">
+<meta name="description" content="md-reader lee Markdown con su formato de verdad y lo edita tal cual, en modo claro u oscuro. Lector, editor y los dos a la vez. Gratis, para Windows, macOS y Linux.">
 <meta property="og:title" content="md-reader · lee y edita Markdown">
 <meta property="og:description" content="Lector, editor y los dos a la vez, en claro u oscuro. Gratis.">
 <meta property="og:type" content="website">
@@ -27,7 +27,7 @@
  ],
  "description": "Lector y editor de Markdown para el escritorio: lee con formato, edita el texto tal cual o las dos cosas a la vez, en modo claro u oscuro.",
  "url": "https://enderhugin.github.io/md-reader/",
- "operatingSystem": "Windows, macOS",
+ "operatingSystem": "Windows, macOS, Linux",
  "applicationCategory": "DeveloperApplication",
  "inLanguage": [
   "es",
@@ -181,6 +181,8 @@ dd { margin: 0; max-width: 58ch; }
 figure { margin: 0; }
 figcaption { margin-top: 12px; color: var(--muted); font-size: .98rem; max-width: 70ch; }
 figcaption b { color: var(--ink); font-weight: 600; }
+code.oneline { display: block; margin: 8px 0; padding: 8px 12px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; user-select: all; }
+.install > div { min-width: 0; }
 .shot { border-radius: 8px; box-shadow: 0 20px 40px -26px rgba(10, 20, 30, .6); background: var(--screen); }
 .modes-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 44px); align-items: start; }
 @media (max-width: 760px) { .modes-row { grid-template-columns: 1fr; } }
@@ -346,6 +348,7 @@ footer span:first-child { margin-right: auto; }
         <div class="os-tabs" role="group" aria-label="Sistema">
           <button type="button" data-os="win" aria-pressed="true">Windows</button>
           <button type="button" data-os="mac" aria-pressed="false">macOS</button>
+          <button type="button" data-os="linux" aria-pressed="false">Linux</button>
         </div>
         <ol class="steps" data-os="win">
           <li><h3 data-en="Download the installer">Descarga el instalador</h3><p data-en="One small file, <a href='dl/md-reader-instalar.cmd' download>md-reader-instalar.cmd</a>. You can read it before running it.">Un archivo pequeño, <a href="dl/md-reader-instalar.cmd" download>md-reader-instalar.cmd</a>. Puedes leerlo antes de ejecutarlo.</p></li>
@@ -356,6 +359,13 @@ footer span:first-child { margin-right: auto; }
           <li><h3 data-en="Download the installer">Descarga el instalador</h3><p data-en="<a href='dl/md-reader-instalar-macos.zip' download>md-reader-instalar-macos.zip</a>, and unzip it (double click).">El archivo <a href="dl/md-reader-instalar-macos.zip" download>md-reader-instalar-macos.zip</a>, y descomprímelo (doble clic).</p></li>
           <li><h3 data-en="Open it with right click ▸ Open">Ábrelo con clic derecho ▸ Abrir</h3><p data-en="The first time, macOS asks for confirmation because it is not from the App Store. A terminal window shows the progress.">La primera vez macOS pide confirmación porque no viene de la App Store. Se abre una ventana de terminal con el progreso.</p></li>
           <li><h3 data-en="Find it in Applications">Encuéntralo en Aplicaciones</h3><p data-en="It ends up in the Applications folder of your user (~/Applications), opens when it finishes, and appears in “Open with” for .md files.">Queda en la carpeta Aplicaciones de tu usuario (~/Applications), se abre al terminar y aparece en el «Abrir con» de los .md.</p></li>
+        </ol>
+        <ol class="steps" data-os="linux" hidden>
+          <li><h3 data-en="Have Python with Tk">Ten Python con Tk</h3><p data-en="md-reader uses your system's Python, which draws text with smooth fonts. Most distributions already have it; it only needs the Tk package: on Ubuntu or Debian <code>sudo apt install python3-tk</code>, on Fedora <code>sudo dnf install python3-tkinter</code>, on Arch <code>sudo pacman -S tk</code>. If it is missing, the installer tells you which one.">md-reader usa el Python de tu sistema, que dibuja el texto con fuentes suavizadas. Casi todas las distribuciones ya lo traen; solo hace falta el paquete de Tk: en Ubuntu o Debian <code>sudo apt install python3-tk</code>, en Fedora <code>sudo dnf install python3-tkinter</code>, en Arch <code>sudo pacman -S tk</code>. Si falta, el instalador te dice cuál.</p></li>
+          <li><h3 data-en="Download and run the installer">Descarga y ejecuta el instalador</h3><p data-en="The file <a href='dl/md-reader-instalar.sh' download>md-reader-instalar.sh</a>, and in a terminal <code>bash md-reader-instalar.sh</code>. Or in one line:">El archivo <a href="dl/md-reader-instalar.sh" download>md-reader-instalar.sh</a>, y en una terminal <code>bash md-reader-instalar.sh</code>. O en una sola línea:</p>
+            <code class="oneline">curl -fsSL __BASE_URL__/dl/md-reader-instalar.sh | bash</code>
+            <p data-en="No sudo: everything goes into your user folder.">Sin sudo: todo va a tu carpeta de usuario.</p></li>
+          <li><h3 data-en="Find it in your applications menu">Encuéntralo en el menú de aplicaciones</h3><p data-en="It leaves a launcher (md-reader.desktop) in the applications menu, opens when it finishes, and appears in “Open with” for .md, .srt and .vtt files.">Deja su acceso (md-reader.desktop) en el menú de aplicaciones, se abre al terminar y aparece en el «Abrir con» de los .md, .srt y .vtt.</p></li>
         </ol>
       </div>
       <div class="manual">
@@ -368,19 +378,19 @@ python md_reader.py notas.md</code>
     </div>
     <details>
       <summary data-en="What does the installer put on my computer?">¿Qué instala y dónde?</summary>
-      <p data-en="Everything goes into your own user folders: on Windows the program in %LOCALAPPDATA%\Programs\md-reader and its own Python in %LOCALAPPDATA%\md-reader, with a Start menu and desktop shortcut, and it appears in “Installed apps”; on macOS, md-reader.app in ~/Applications. It does not touch any Python you already have, or ask for administrator rights.">Todo va a tus propias carpetas de usuario: en Windows, el programa en %LOCALAPPDATA%\Programs\md-reader y su Python propio en %LOCALAPPDATA%\md-reader, con acceso en el menú Inicio y en el escritorio, y aparece en «Aplicaciones instaladas»; en macOS, md-reader.app en ~/Applications. No toca el Python que ya tengas ni pide permisos de administrador.</p>
+      <p data-en="Everything goes into your own user folders: on Windows the program in %LOCALAPPDATA%\Programs\md-reader and its own Python in %LOCALAPPDATA%\md-reader, with a Start menu and desktop shortcut, and it appears in “Installed apps”; on macOS, md-reader.app in ~/Applications; on Linux, the program in ~/.local/share/md-reader with its launcher in the applications menu. It does not touch any Python you already have, or ask for administrator rights.">Todo va a tus propias carpetas de usuario: en Windows, el programa en %LOCALAPPDATA%\Programs\md-reader y su Python propio en %LOCALAPPDATA%\md-reader, con acceso en el menú Inicio y en el escritorio, y aparece en «Aplicaciones instaladas»; en macOS, md-reader.app en ~/Applications; en Linux, el programa en ~/.local/share/md-reader con su acceso en el menú de aplicaciones. No toca el Python que ya tengas ni pide permisos de administrador.</p>
     </details>
     <details>
       <summary data-en="How do I remove it?">¿Cómo lo quito?</summary>
-      <p data-en="On Windows, from Settings → Apps → Installed apps, “md-reader”. On macOS, run the uninstaller the installer tells you about at the end (bash “~/Library/Application Support/md-reader/uninstall.sh”). Your Markdown files are never touched.">En Windows, desde Configuración → Aplicaciones → Aplicaciones instaladas, «md-reader». En macOS, con el desinstalador que indica el instalador al terminar (bash "~/Library/Application Support/md-reader/uninstall.sh"). Tus archivos Markdown nunca se tocan.</p>
+      <p data-en="On Windows, from Settings → Apps → Installed apps, “md-reader”. On macOS, run the uninstaller the installer tells you about at the end (bash “~/Library/Application Support/md-reader/uninstall.sh”). On Linux, with bash ~/.local/share/md-reader/uninstall.sh. Your Markdown files are never touched.">En Windows, desde Configuración → Aplicaciones → Aplicaciones instaladas, «md-reader». En macOS, con el desinstalador que indica el instalador al terminar (bash "~/Library/Application Support/md-reader/uninstall.sh"). En Linux, con bash ~/.local/share/md-reader/uninstall.sh. Tus archivos Markdown nunca se tocan.</p>
     </details>
     <details>
       <summary data-en="Why does Windows warn me about the file?">¿Por qué Windows me avisa al abrir el archivo?</summary>
       <p data-en="The installer is a plain script that is not signed by a company, and Windows warns about any downloaded script. Open it with a text editor if you want to check it: it only downloads md-reader, its Python and its two libraries.">El instalador es un script sin firmar por una empresa, y Windows avisa con cualquier script descargado. Ábrelo con un editor de texto si quieres comprobarlo: solo descarga md-reader, su Python y sus dos librerías.</p>
     </details>
     <details>
-      <summary data-en="And Linux?">¿Y Linux?</summary>
-      <p data-en="Not yet with the installer: the Python it would bring on Linux draws text with old, unsmoothed fonts, and it would look bad. From the source code with the system's Python (python3-tk package) it works fine.">Todavía no con instalador: el Python que traería en Linux dibuja el texto con fuentes antiguas sin suavizar y se vería mal. Desde el código, con el Python del sistema (paquete python3-tk), funciona bien.</p>
+      <summary data-en="Why does Linux use the system's Python?">¿Por qué en Linux usa el Python del sistema?</summary>
+      <p data-en="Because the Python the installer would download draws text on Linux with old, unsmoothed fonts. Your distribution's Python, with its Tk package, draws it well. The installer only uses it to make md-reader's own environment: it does not install anything into it.">Porque el Python que bajaría el instalador dibuja en Linux el texto con fuentes antiguas sin suavizar. El de tu distribución, con su paquete de Tk, lo dibuja bien. El instalador solo lo usa para crear el entorno propio de md-reader: no le instala nada.</p>
     </details>
     <details>
       <summary data-en="Does it send anything anywhere?">¿Envía algo a alguna parte?</summary>
@@ -519,21 +529,21 @@ python md_reader.py notas.md</code>
   var os = /Win/i.test(plat + ua) ? "win" : (/Mac/i.test(plat) && !/iPhone|iPad/.test(ua)) ? "mac" : /Linux|X11/i.test(plat + ua) && !/Android/i.test(ua) ? "linux" : "";
   var dl = document.getElementById("download"), dlLabel = document.getElementById("dl-label"), dlNote = document.getElementById("dl-note");
   var TXT = {
-    es: { win: "Descargar para Windows", mac: "Descargar para macOS", none: "Para Windows y macOS",
+    es: { win: "Descargar para Windows", mac: "Descargar para macOS", linux: "Descargar para Linux", none: "Para Windows, macOS y Linux",
           nwin: "Gratis y sin anuncios. Un clic: trae todo lo que necesita, no hace falta tener Python. Windows 10 u 11.",
           nmac: "Gratis y sin anuncios. Descomprime el zip y abre el instalador con clic derecho ▸ Abrir. macOS 11 o superior.",
-          nlinux: "Para Linux todavía no hay instalador (mira «¿Y Linux?» más abajo); desde el código funciona.",
+          nlinux: "Gratis y sin anuncios. Ejecútalo con bash; usa el Python de tu sistema con python3-tk (más abajo, cómo).",
           title: "md-reader · lee y edita Markdown" },
-    en: { win: "Download for Windows", mac: "Download for macOS", none: "For Windows and macOS",
+    en: { win: "Download for Windows", mac: "Download for macOS", linux: "Download for Linux", none: "For Windows, macOS and Linux",
           nwin: "Free, no ads. One click: it brings everything it needs, you don't need Python installed. Windows 10 or 11.",
           nmac: "Free, no ads. Unzip it and open the installer with right click ▸ Open. macOS 11 or newer.",
-          nlinux: "There is no Linux installer yet (see “And Linux?” below); it works from the source code.",
+          nlinux: "Free, no ads. Run it with bash; it uses your system's Python with python3-tk (how, below).",
           title: "md-reader · read and edit Markdown" }
   };
   function setDownload() {
     var T = TXT[lang];
     if (os === "mac") { dl.href = "dl/md-reader-instalar-macos.zip"; dlLabel.textContent = T.mac; dlNote.textContent = T.nmac; }
-    else if (os === "linux") { dl.removeAttribute("download"); dl.href = "#instalar"; dl.setAttribute("aria-disabled", "true"); dlLabel.textContent = T.none; dlNote.textContent = T.nlinux; }
+    else if (os === "linux") { dl.href = "dl/md-reader-instalar.sh"; dlLabel.textContent = T.linux; dlNote.textContent = T.nlinux; }
     else { dl.href = "dl/md-reader-instalar.cmd"; dlLabel.textContent = T.win; dlNote.textContent = T.nwin; }
   }
   /* pestañas de instalacion */
@@ -543,6 +553,7 @@ python md_reader.py notas.md</code>
   }
   document.querySelectorAll(".os-tabs button").forEach(function (b) { b.addEventListener("click", function () { showOs(b.getAttribute("data-os")); }); });
   if (os === "mac") showOs("mac");
+  if (os === "linux") showOs("linux");
 
   /* ---------- idioma ---------- */
   function stored() { try { return localStorage.getItem("mdreader-lang"); } catch (e) { return null; } }
