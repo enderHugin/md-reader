@@ -20,6 +20,25 @@ APP_NAME = "md-reader"
 APP_VERSION = "0.2.9"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+
+def _in_store_package():
+    """¿Va dentro del paquete de la Microsoft Store (MSIX)? Lo dice el paquete (store.txt junto al programa) o Windows
+    (el proceso tiene identidad de paquete). Dentro de la tienda no se actualiza solo ni toca el registro: las
+    versiones nuevas y las asociaciones de archivos las lleva la tienda."""
+    if os.path.exists(os.path.join(HERE, "store.txt")):
+        return True
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            n = ctypes.c_uint32(0)
+            return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(n), None) != 15700   # 15700: sin paquete
+        except Exception:
+            pass
+    return False
+
+
+STORE = _in_store_package()
+
 try:
     from markdown_it import MarkdownIt
 except ImportError:                    # el instalador lo pone; esto es por si se ejecuta suelto
@@ -144,12 +163,15 @@ Lee y edita **Markdown** con su formato de verdad: títulos, listas, tablas, có
 | `Ctrl+Shift+V` | pegar sin formato |
 | `F5` | volver a leer el archivo |
 
-> Las actualizaciones llegan solas; también puedes buscarlas en *Más ▸ Buscar actualizaciones*.
+@@ACTUALIZACIONES@@
 
 ```python
 print("hola desde md-reader")
 ```
 """
+WELCOME = WELCOME.replace("@@ACTUALIZACIONES@@", "> Las versiones nuevas llegan por la Microsoft Store." if STORE else
+                          "> Las actualizaciones llegan solas; también puedes buscarlas en *Más ▸ Buscar actualizaciones*.")
+ABOUT_CHIPS = tuple("Microsoft Store" if (STORE and c == "Se actualiza solo") else c for c in ABOUT_CHIPS)
 
 
 GUIDE = """# Guía de formatos
@@ -3213,7 +3235,8 @@ class AboutDialog:
         tt = tk.Frame(head, bg=c["panel"])
         tt.pack(side="left", fill="x")
         tk.Label(tt, text="md-reader", bg=c["panel"], fg=c["fg"], font=(ui, 20, "bold")).pack(anchor="w")
-        tk.Label(tt, text="versión %s" % APP_VERSION, bg=c["panel"], fg=c["muted"], font=(ui, 9)).pack(anchor="w")
+        tk.Label(tt, text="versión %s%s" % (APP_VERSION, " · Microsoft Store" if STORE else ""), bg=c["panel"], fg=c["muted"],
+                 font=(ui, 9)).pack(anchor="w")
         tk.Label(top, text=ABOUT_TAGLINE, bg=c["panel"], fg=c["fg"], font=(ui, 11)).pack(anchor="w", pady=(6, 10), **pad)
 
         # mini demo: editor | lector
@@ -3235,12 +3258,13 @@ class AboutDialog:
             for ch in ABOUT_CHIPS[r:r + 3]:
                 tk.Label(row, text=ch, bg=c["panel2"], fg=c["fg"], font=(ui, 8), padx=8, pady=3).pack(side="left", padx=(0, 6))
 
-        tk.Label(top, text=ABOUT_ASK, bg=c["panel"], fg=c["fg"], font=(ui, 10), wraplength=430, justify="left").pack(
-            anchor="w", pady=(10, 10), **pad)
-        btn = tk.Button(top, text=ABOUT_BTN, command=lambda: webbrowser.open(KOFI_URL), bg="#ff5e5b", fg="white",
-                        activebackground="#e94b48", activeforeground="white", relief="flat", bd=0, cursor="hand2",
-                        font=(ui, 11, "bold"), padx=18, pady=9)
-        btn.pack(fill="x", **pad)
+        if not STORE:                  # en la tienda no se pide nada fuera de ella
+            tk.Label(top, text=ABOUT_ASK, bg=c["panel"], fg=c["fg"], font=(ui, 10), wraplength=430, justify="left").pack(
+                anchor="w", pady=(10, 10), **pad)
+            btn = tk.Button(top, text=ABOUT_BTN, command=lambda: webbrowser.open(KOFI_URL), bg="#ff5e5b", fg="white",
+                            activebackground="#e94b48", activeforeground="white", relief="flat", bd=0, cursor="hand2",
+                            font=(ui, 11, "bold"), padx=18, pady=9)
+            btn.pack(fill="x", **pad)
         links = tk.Frame(top, bg=c["panel"])
         links.pack(pady=(12, 2))
         for i, (txt, url) in enumerate((("Página del programa", SITE_URL), ("Código", REPO_URL),
@@ -3251,7 +3275,8 @@ class AboutDialog:
             lb.pack(side="left")
             lb.bind("<Button-1>", lambda e, u=url: webbrowser.open(u))
         tk.Label(top, text=ABOUT_CREDIT, bg=c["panel"], fg=c["muted"], font=(ui, 8)).pack(pady=(4, 2))
-        tk.Label(top, text="Software libre, licencia MIT", bg=c["panel"], fg=c["muted"], font=(ui, 8)).pack(pady=(0, 16))
+        tk.Label(top, text=("Microsoft Store · " if STORE else "") + "Software libre, licencia MIT · Licencias de terceros en LICENCIAS.md",
+                 bg=c["panel"], fg=c["muted"], font=(ui, 8)).pack(pady=(0, 16))
         top.bind("<Escape>", lambda e: top.destroy())
         self.i = 0
         self._tick()
@@ -3550,16 +3575,17 @@ class App:
         self.srt_md_var = tk.BooleanVar(value=self.cfg.get("srt_sidecar", True))
         m.add_checkbutton(label="Al abrir un .srt, usar su .md (abrirlo si ya está; si no, crearlo al lado)",
                           variable=self.srt_md_var, command=self.toggle_srt_sidecar)
-        if sys.platform == "win32":
+        if sys.platform == "win32" and not STORE:
             self.srt_menu_var = tk.BooleanVar(value=srt_context_menu_on())
             m.add_checkbutton(label="«Crear Markdown con md-reader» en el botón derecho de los .srt",
                               variable=self.srt_menu_var, command=self.toggle_srt_context_menu)
         m.add_separator()
-        if sys.platform == "win32":
-            m.add_command(label="Abrir los .md con md-reader", command=self.associate_md)
-        m.add_command(label="Buscar actualizaciones…", command=self.show_updates)
-        m.add_separator()
-        m.add_command(label="☕  Acerca de md-reader y apoyarlo", command=self.about)
+        if not STORE:                  # en la tienda, las asociaciones y las versiones nuevas las lleva la tienda
+            if sys.platform == "win32":
+                m.add_command(label="Abrir los .md con md-reader", command=self.associate_md)
+            m.add_command(label="Buscar actualizaciones…", command=self.show_updates)
+            m.add_separator()
+        m.add_command(label="Acerca de md-reader" if STORE else "☕  Acerca de md-reader y apoyarlo", command=self.about)
         for w in (m, rec, th):
             w.configure(bg=self.c["panel"], fg=self.c["fg"], activebackground=self.c["acc"], activeforeground="white",
                         relief="flat", borderwidth=1, font=(self.ui_family, 9))
@@ -4907,6 +4933,8 @@ class App:
 
     def _updater_setup(self):
         self.updates = None
+        if STORE:                      # las versiones nuevas las reparte la Microsoft Store
+            return
         try:
             import pyi_update
             U = pyi_update.Updater(__file__, version=APP_VERSION)
