@@ -17,7 +17,7 @@ import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "md-reader"
-APP_VERSION = "0.2.9"
+APP_VERSION = "0.3.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -171,6 +171,8 @@ print("hola desde md-reader")
 """
 WELCOME = WELCOME.replace("@@ACTUALIZACIONES@@", "> Las versiones nuevas llegan por la Microsoft Store." if STORE else
                           "> Las actualizaciones llegan solas; también puedes buscarlas en *Más ▸ Buscar actualizaciones*.")
+if STORE:
+    WELCOME = WELCOME.replace("(el instalador añade md-reader al «Abrir con»)", "(md-reader aparece en su «Abrir con»)")
 ABOUT_CHIPS = tuple("Microsoft Store" if (STORE and c == "Se actualiza solo") else c for c in ABOUT_CHIPS)
 
 

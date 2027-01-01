@@ -1,6 +1,10 @@
 <!-- NOVEDADES.md -->
 # Novedades de md-reader
 
+## 0.3.0 — 2027-01-01
+- **Preparado para la Microsoft Store.** El mismo programa sale también como paquete MSIX, que se instala y se prueba solo en un Windows. Dentro de la tienda no se actualiza solo (las versiones nuevas las reparte la tienda), no toca el registro (las asociaciones de `.md`, `.srt`, `.vtt` y `.mdtema` las declara el paquete), no escribe en la carpeta del programa y no enlaza donaciones.
+- `LICENCIAS.md`: lo que va dentro del paquete (Python, Tcl/Tk, markdown-it-py, mdurl, Pillow) y sus licencias, todas compatibles con venderlo.
+
 ## 0.2.9 — 2026-12-21
 - **Instalador para Linux** en la página: `bash md-reader-instalar.sh` (o la línea con `curl` que hay allí). Usa el Python de tu sistema con su paquete de Tk (`python3-tk`), que dibuja el texto con fuentes suavizadas, y deja md-reader en el menú de aplicaciones con su acceso `md-reader.desktop`, en el «Abrir con» de los `.md`, `.srt` y `.vtt`. Sin sudo; se quita con `bash ~/.local/share/md-reader/uninstall.sh`.
 
