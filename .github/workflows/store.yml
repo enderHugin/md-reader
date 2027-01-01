@@ -6,7 +6,7 @@ name: Paquete de la Microsoft Store
 on:
   workflow_dispatch:
   push:
-    branches: [main, tienda]
+    branches: [main]
     paths: ['md_reader.py', 'tools/store/**', 'assets/**', 'LICENCIAS.md', 'LICENSE', '.github/workflows/store.yml']
 permissions:
   contents: read
