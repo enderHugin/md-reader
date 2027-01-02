@@ -31,8 +31,8 @@ Sin Gradle: `aapt2`, `javac`, `d8`, `zipalign` y `apksigner` del SDK de Android 
 ANDROID_HOME=/ruta/al/sdk MDR_APK_CLAVE=/ruta/fuera/del/repo/clave.p12 MDR_APK_PASS=... bash android/construir.sh <versionCode> <versionName>
 ```
 
-- La versión es la de md-reader (`versionName` = `APP_VERSION`).
-- `versionCode` = mayor·10000 + menor·100 + parche (1.0.0 → 10000), y tiene que subir en cada versión.
+- La versión es la de md-reader (`APP_VERSION`). Si la app cambia sin que cambie md-reader, se le añade un cuarto número: `1.0.0.1`.
+- `versionCode` = (mayor·10000 + menor·100 + parche)·100 + ese cuarto número (1.0.0.1 → 1000001), y tiene que subir en cada versión. La primera que se publicó, la 1.0.0, llevaba 10000.
 - Hace `site/app/md-reader.apk` con su `md-reader.json`, y pone su huella (`?v=`) en los enlaces de la página.
 - Hace también `md-reader.aab`, que se guarda junto a la clave, fuera del repositorio (o donde diga `MDR_AAB`).
 

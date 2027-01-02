@@ -4,6 +4,7 @@ package io.github.enderhugin.mdreader;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Insets;
@@ -252,6 +253,8 @@ public class MainActivity extends Activity {
             j.put("nombre", titulo);
             j.put("texto", md);
             if (aviso != null) j.put("aviso", aviso);
+            j.put("elegido", prefs().getString("tema", ""));
+            j.put("letra", prefs().getString("letra", ""));
             j.put("oscuro", (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
             String datos = j.toString().replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
             String p = plantilla.replace("@NONCE@", nonce).replace("@DATOS@", datos);
@@ -261,6 +264,11 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "No se ha podido mostrar el documento", Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** Claro u oscuro y el tamano de letra que se eligen en la pagina (la pagina los guarda tambien, pero con retraso). */
+    SharedPreferences prefs() {
+        return getSharedPreferences("lector", MODE_PRIVATE);
     }
 
     String asset(String n) throws IOException {
@@ -282,8 +290,10 @@ public class MainActivity extends Activity {
             else if ("acerca".equals(q)) acerca();
             else if ("inicio".equals(q)) bienvenida(null);
             else if (q.startsWith("listo:")) listo(q.substring(6));
-            else if ("tema:oscuro".equals(q)) colores(true);
-            else if ("tema:claro".equals(q)) colores(false);
+            else if (q.startsWith("tema:")) {
+                colores(q.startsWith("tema:oscuro"));
+                if (q.endsWith(":elegido")) prefs().edit().putString("tema", q.startsWith("tema:oscuro") ? "dark" : "light").commit();
+            } else if (q.startsWith("letra:")) prefs().edit().putString("letra", q.substring(6)).commit();
             return true;
         }
         if (s.startsWith(BASE)) {

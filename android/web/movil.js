@@ -27,23 +27,36 @@
 
   if (document.getElementById('mdr-volver')) MDR_VOLVER();
   MDR_TEMA();
-  // si no se ha elegido claro u oscuro, el del movil (lo dice la app: en los Android antiguos la pagina no lo sabe)
-  var raiz = document.documentElement, elegido = null;
+  // claro u oscuro: el elegido (lo guarda tambien la app, porque el WebView guarda lo suyo con retraso) o, si no se ha
+  // elegido, el del movil (lo dice la app: en los Android antiguos la pagina no lo sabe)
+  var raiz = document.documentElement, boton = document.getElementById('theme'), elegido = null, auto = false, aMano = false;
   try { elegido = localStorage.getItem('md-reader-theme'); } catch (e) {}
-  if (!elegido && typeof datos.oscuro === 'boolean' && datos.oscuro !== (raiz.getAttribute('data-theme') === 'dark')) {
-    document.getElementById('theme').click();
-    try { localStorage.removeItem('md-reader-theme'); } catch (e) {}
+  if (!elegido && (datos.elegido === 'dark' || datos.elegido === 'light')) {
+    elegido = datos.elegido;
+    try { localStorage.setItem('md-reader-theme', elegido); } catch (e) {}
   }
+  var quiere = elegido ? elegido === 'dark' : (typeof datos.oscuro === 'boolean' ? datos.oscuro : null);
+  if (quiere !== null && quiere !== (raiz.getAttribute('data-theme') === 'dark')) {
+    auto = true;
+    boton.click();
+    auto = false;
+    if (!elegido) { try { localStorage.removeItem('md-reader-theme'); } catch (e) {} }
+  }
+  boton.addEventListener('click', function () { if (!auto) aMano = true; });
 
   // la app pinta las barras del sistema a juego
   function avisaTema() {
-    location.href = 'mdr:tema:' + (raiz.getAttribute('data-theme') === 'dark' ? 'oscuro' : 'claro');
+    location.href = 'mdr:tema:' + (raiz.getAttribute('data-theme') === 'dark' ? 'oscuro' : 'claro') + (aMano ? ':elegido' : '');
+    aMano = false;
   }
   new MutationObserver(avisaTema).observe(raiz, { attributes: true, attributeFilter: ['data-theme'] });
 
   // tamano de letra (se recuerda)
   var PASOS = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1], z = 2;
-  try { var g = PASOS.indexOf(+localStorage.getItem('md-reader-letra')); if (g >= 0) z = g; } catch (e) {}
+  var g = -1;
+  try { g = PASOS.indexOf(+localStorage.getItem('md-reader-letra')); } catch (e) {}
+  if (g < 0) g = PASOS.indexOf(+datos.letra);
+  if (g >= 0) z = g;
   function letra(d) {
     z = Math.max(0, Math.min(PASOS.length - 1, z + d));
     doc.style.fontSize = (16 * PASOS[z]) + 'px';
@@ -51,8 +64,9 @@
     document.getElementById('mdr-mas').disabled = z === PASOS.length - 1;
     try { localStorage.setItem('md-reader-letra', String(PASOS[z])); } catch (e) {}
   }
-  document.getElementById('mdr-menos').addEventListener('click', function () { letra(-1); });
-  document.getElementById('mdr-mas').addEventListener('click', function () { letra(1); });
+  function letraAMano(d) { letra(d); location.href = 'mdr:letra:' + PASOS[z]; }
+  document.getElementById('mdr-menos').addEventListener('click', function () { letraAMano(-1); });
+  document.getElementById('mdr-mas').addEventListener('click', function () { letraAMano(1); });
   letra(0);
 
   // indice: los titulos, con enlaces a sus anclas (asi el «Volver» tambien sirve desde el indice)
