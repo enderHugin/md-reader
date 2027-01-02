@@ -1,0 +1,67 @@
+// movil.js
+// Lo que hace la pagina del movil con el documento que le da la app (en #mdr-datos): pintarlo con lector.js, y la barra:
+// abrir otro, indice, tamano de letra y claro / oscuro (el boton y el «Volver» son los de la exportacion a HTML del PC).
+(function () {
+  'use strict';
+  var datos = JSON.parse(document.getElementById('mdr-datos').textContent);
+  var doc = document.getElementById('mdr-doc');
+  document.getElementById('mdr-nombre').textContent = datos.nombre || 'md-reader';
+  document.title = datos.nombre || 'md-reader';
+  doc.innerHTML = mdrLector.pintar(markdownit, datos.texto || '');
+  if (datos.aviso) {
+    var av = document.createElement('p');
+    av.id = 'mdr-aviso';
+    av.textContent = datos.aviso;
+    doc.insertBefore(av, doc.firstChild);
+  }
+
+  // imagenes: las que van dentro del documento se ven; las de otros archivos o de internet no llegan hasta aqui
+  // (la app no entra en internet por un documento), y quedan como en el PC cuando no encuentra una: [imagen: ...]
+  Array.prototype.slice.call(doc.querySelectorAll('img')).forEach(function (img) {
+    if (/^data:image\//i.test(img.getAttribute('src') || '')) return;
+    var s = document.createElement('span');
+    s.className = 'mdr-img';
+    s.textContent = '[imagen: ' + (img.getAttribute('alt') || '') + ']';
+    img.parentNode.replaceChild(s, img);
+  });
+
+  if (document.getElementById('mdr-volver')) MDR_VOLVER();
+  MDR_TEMA();
+
+  // la app pinta las barras del sistema a juego
+  var raiz = document.documentElement;
+  function avisaTema() {
+    location.href = 'mdr:tema:' + (raiz.getAttribute('data-theme') === 'dark' ? 'oscuro' : 'claro');
+  }
+  new MutationObserver(avisaTema).observe(raiz, { attributes: true, attributeFilter: ['data-theme'] });
+  setTimeout(avisaTema, 0);
+
+  // tamano de letra (se recuerda)
+  var PASOS = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1], z = 2;
+  try { var g = PASOS.indexOf(+localStorage.getItem('md-reader-letra')); if (g >= 0) z = g; } catch (e) {}
+  function letra(d) {
+    z = Math.max(0, Math.min(PASOS.length - 1, z + d));
+    doc.style.fontSize = (16 * PASOS[z]) + 'px';
+    document.getElementById('mdr-menos').disabled = z === 0;
+    document.getElementById('mdr-mas').disabled = z === PASOS.length - 1;
+    try { localStorage.setItem('md-reader-letra', String(PASOS[z])); } catch (e) {}
+  }
+  document.getElementById('mdr-menos').addEventListener('click', function () { letra(-1); });
+  document.getElementById('mdr-mas').addEventListener('click', function () { letra(1); });
+  letra(0);
+
+  // indice: los titulos, con enlaces a sus anclas (asi el «Volver» tambien sirve desde el indice)
+  var panel = document.getElementById('mdr-panel'), lista = document.getElementById('mdr-lista');
+  var hs = doc.querySelectorAll('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id]');
+  lista.innerHTML = '<h2>Índice</h2>';
+  if (!hs.length) lista.insertAdjacentHTML('beforeend', '<p>Este documento no tiene títulos.</p>');
+  Array.prototype.forEach.call(hs, function (h) {
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.className = 'n' + h.tagName.charAt(1);
+    a.textContent = h.textContent;
+    lista.appendChild(a);
+  });
+  document.getElementById('mdr-indice').addEventListener('click', function () { panel.hidden = false; });
+  panel.addEventListener('click', function () { panel.hidden = true; });
+})();

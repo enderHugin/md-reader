@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tema.xml -->
+<!-- claro (el oscuro, en values-night): asi la pagina sabe si el movil esta en modo oscuro (prefers-color-scheme) -->
+<resources>
+    <color name="icono_fondo">#3B82F6</color>
+    <style name="Tema" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFFFFFFF</item>
+        <item name="android:statusBarColor">#FFFFFFFF</item>
+        <item name="android:navigationBarColor">#FFFFFFFF</item>
+        <item name="android:colorAccent">#3B82F6</item>
+    </style>
+</resources>

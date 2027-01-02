@@ -1,0 +1,92 @@
+# android.yml
+name: App de Android
+# Construye la app (.apk) y el paquete de Google Play (.aab) con una clave de usar y tirar, comprueba que el movil pinta igual
+# que el PC y los prueba en emuladores. No publica nada (el .apk de la web lo firma y lo sube Claude con la clave de verdad).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, android]
+    paths: ['android/**', md_reader.py, .github/workflows/android.yml]
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: El movil pinta igual que el PC
+        run: |
+          pip install markdown-it-py==3.0.0 >/dev/null
+          python android/prueba/igual.py
+      - name: Construir
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          curl -fsSL -o "$ANDROID_HOME/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  $ANDROID_HOME/bundletool.jar" | sha256sum -c
+          export MDR_APK_PASS=usarytirar MDR_APK_CLAVE="$RUNNER_TEMP/clave.p12" MDR_APK_SALIDA="$PWD/sale" MDR_AAB="$PWD/sale/md-reader.aab"
+          mkdir -p sale
+          keytool -genkeypair -keystore "$MDR_APK_CLAVE" -storetype PKCS12 -storepass "$MDR_APK_PASS" -alias mdr -keyalg RSA -keysize 2048 -validity 30 -dname CN=prueba
+          bash android/construir.sh 9999 prueba
+          bash android/prueba/emisor/construir.sh sale/emisor.apk "$MDR_APK_CLAVE" "$MDR_APK_PASS"
+          # tres para probar que se actualiza sola: esta, la nueva y una con otra clave (MDR_APP_WEB: la prueba hace de web)
+          otra() { MDR_APP_WEB=http://10.0.2.2:8600/ MDR_APK_SALIDA="$RUNNER_TEMP/$1" MDR_AAB="$RUNNER_TEMP/$1.aab" bash android/construir.sh "$2" "$3" >/dev/null && cp "$RUNNER_TEMP/$1/md-reader.apk" "sale/$1.apk"; }
+          otra esta 9999 prueba; otra nueva 10000 nueva
+          keytool -genkeypair -keystore "$RUNNER_TEMP/otra.p12" -storetype PKCS12 -storepass "$MDR_APK_PASS" -alias mdr -keyalg RSA -keysize 2048 -validity 30 -dname CN=otra
+          (MDR_APK_CLAVE="$RUNNER_TEMP/otra.p12"; otra otra 10001 otra)
+          # lo que Google Play repartiria a partir del .aab: sin ningun permiso
+          java -jar "$ANDROID_HOME/bundletool.jar" build-apks --bundle=sale/md-reader.aab --output=sale/play.apks --mode=universal \
+              --ks="$MDR_APK_CLAVE" --ks-pass="pass:$MDR_APK_PASS" --ks-key-alias=mdr --aapt2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          unzip -p sale/play.apks universal.apk > sale/play.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging sale/play.apk | tee sale/play-badging.txt | grep -E "^package|Sdk|uses-permission"
+          ! grep -q uses-permission sale/play-badging.txt
+          grep -q "targetSdkVersion:'36'" sale/play-badging.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: sale }
+  probar:
+    needs: construir
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 36, imagen: google_apis, apk: play.apk }
+          - { api: 36, imagen: google_apis, apk: md-reader.apk }
+          - { api: 33, imagen: google_apis, apk: md-reader.apk }
+          - { api: 30, imagen: google_apis, apk: md-reader.apk }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app, path: sale }
+      - name: Encender Android ${{ matrix.api }}
+        timeout-minutes: 12
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          B="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-${{ matrix.api }};${{ matrix.imagen }};x86_64"
+          yes | "$B/sdkmanager" --install "$I" emulator platform-tools >/dev/null
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$B/avdmanager" create avd -n p -k "$I" -d pixel_6 --force
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
+          timeout 180 "$ANDROID_HOME/platform-tools/adb" wait-for-device || { tail -40 emu.log; exit 1; }
+          for i in $(seq 120); do [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
+          tail -5 emu.log
+          sleep 20
+      - name: Instalar y probar (${{ matrix.apk }})
+        run: |
+          python3 -m pip install --user --break-system-packages pillow >/dev/null
+          adb install sale/emisor.apk
+          adb install sale/${{ matrix.apk }}
+          python3 android/probar.py fotos
+      - name: Se actualiza sola
+        if: matrix.apk == 'md-reader.apk'
+        run: python3 android/probar_actualizar.py fotos sale
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "fotos-${{ matrix.api }}-${{ matrix.apk }}", path: fotos }

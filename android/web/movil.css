@@ -1,0 +1,30 @@
+/* movil.css */
+/* Lo del movil, encima de los estilos de la exportacion a HTML del PC (EXPORT_CSS de md_reader.py) */
+body { max-width: none; padding: 0 0 calc(76px + env(safe-area-inset-bottom)); }
+#mdr-barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+  background: var(--bg); border-bottom: 1px solid var(--line); }
+#mdr-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600;
+  color: var(--head); padding: 0 4px; font-size: 15px; }
+.mdr-b, #theme { position: static; flex: none; min-width: 40px; height: 40px; padding: 0 10px; border-radius: 20px;
+  border: 1px solid var(--line); background: var(--btn); color: var(--fg); font: 600 15px/1 system-ui, sans-serif;
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: none;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#theme { width: 40px; padding: 0; font-size: 18px; }
+#mdr-doc { display: block; max-width: 860px; margin: 0 auto; padding: 14px 18px 0; font-size: 16px; overflow-wrap: break-word; }
+@media (min-width: 700px) { #mdr-doc { padding: 32px 28px 0; } }
+#mdr-doc table:not(.transcript) { display: block; max-width: 100%; overflow-x: auto; }
+.mdr-img { color: var(--muted); font-style: italic; }
+#mdr-volver { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom));
+  height: 44px; max-width: calc(100vw - 32px); z-index: 6; }
+#mdr-panel { position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .4); }
+#mdr-panel[hidden] { display: none; }
+#mdr-lista { position: absolute; top: 0; right: 0; bottom: 0; width: min(86vw, 380px); overflow: auto; background: var(--bg);
+  padding: 8px 0 24px; box-shadow: -2px 0 12px rgba(0, 0, 0, .25); }
+#mdr-lista h2 { margin: 8px 18px 6px; font-size: 1.1em; border: none; }
+#mdr-lista a { display: block; padding: 11px 18px; color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mdr-lista a.n2 { padding-left: 34px; } #mdr-lista a.n3 { padding-left: 50px; color: var(--muted); }
+#mdr-lista a.n4, #mdr-lista a.n5, #mdr-lista a.n6 { padding-left: 64px; color: var(--muted); font-size: .92em; }
+#mdr-lista p { margin: 12px 18px; color: var(--muted); }
+#mdr-aviso { margin: 0 0 1em; padding: .7em 1em; border-radius: 8px; background: var(--quote-bg); border-left: 4px solid #d97706; }
+#mdr-aviso[hidden] { display: none; }

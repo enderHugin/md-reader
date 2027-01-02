@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AndroidManifest.xml -->
+<!-- Solo para las pruebas (no va en ningun paquete): hace de app de correo y de «compartir», con sus propios adjuntos -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.enderhugin.mdreader.prueba">
+    <queries>
+        <package android:name="io.github.enderhugin.mdreader" />
+    </queries>
+    <application android:label="Emisor de prueba">
+        <activity android:name=".Enviar" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <provider android:name=".Adjuntos" android:authorities="io.github.enderhugin.mdreader.prueba.adjuntos"
+            android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>
