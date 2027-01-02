@@ -84,6 +84,7 @@ ruta = os.path.join(NOTAS, doc)
 root = tk.Tk(className="md-reader")
 app = m.App(root, ruta)
 app.cfg["toc"] = indice
+app.set_zoom(1.2)                               # (la tienda enseña las fotos en pequeño)
 app.set_theme(tema)
 app.set_mode(modo)
 
