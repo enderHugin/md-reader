@@ -1,7 +1,7 @@
 # capturas.py
 """Las fotos de la ficha de la Microsoft Store, en Windows: el programa en modo tienda (store.txt), con documentos inventados.
 Cada foto, en un proceso aparte:  python capturas.py <carpeta con md_reader.py y store.txt> <salida> [una]
-Deja 1920x1080: la ventana entera, con su barra de titulo (la pantalla tiene que ser mas grande: 1920x1200)."""
+Deja 1920x1080: la ventana entera, con su barra de titulo, en una pantalla de 1920x1080 con la barra de tareas escondida."""
 import ctypes
 import os
 import subprocess
@@ -36,12 +36,23 @@ def pantalla():
         modos.add((d.ancho, d.alto))
         i += 1
     print("pantalla: modos", sorted(modos)[-8:], flush=True)
-    for w, h in ((1920, 1200), (2560, 1440), (2560, 1600), (2048, 1536), (1920, 1440)):
+    for w, h in ((1920, 1080),):
         if (w, h) in modos:
             u.EnumDisplaySettingsW(None, -1, ctypes.byref(d))
             d.ancho, d.alto, d.campos = w, h, 0x80000 | 0x100000
             print("pantalla: %dx%d ->" % (w, h), u.ChangeDisplaySettingsW(ctypes.byref(d), 0), flush=True)
-            return
+            break
+    # la barra de tareas, escondida (se oculta sola): la ventana ocupa la pantalla entera
+
+    class BARRA(ctypes.Structure):
+        _fields_ = [("tam", ctypes.c_ulong), ("hwnd", ctypes.c_void_p), ("msg", ctypes.c_uint), ("borde", ctypes.c_uint),
+                    ("l", ctypes.c_long), ("t", ctypes.c_long), ("r", ctypes.c_long), ("b", ctypes.c_long), ("param", ctypes.c_ssize_t)]
+    b = BARRA()
+    b.tam = ctypes.sizeof(BARRA)
+    b.hwnd = u.FindWindowW("Shell_TrayWnd", None)
+    b.param = 1                                   # ABS_AUTOHIDE
+    print("barra de tareas oculta:", ctypes.windll.shell32.SHAppBarMessage(10, ctypes.byref(b)), flush=True)
+    time.sleep(3)
 
 
 if len(sys.argv) < 4:

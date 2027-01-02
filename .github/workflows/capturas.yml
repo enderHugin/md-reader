@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12.10' }
-      - name: Pantalla de 1920x1200
+      - name: Pantalla
         shell: pwsh
         run: |
           try { Set-DisplayResolution -Width 1920 -Height 1200 -Force } catch { "Set-DisplayResolution: $_" }
