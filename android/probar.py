@@ -41,15 +41,18 @@ foto('3-archivos')
 if f is not None:
     def tocar_en_archivos():
         a, b, c, d = caja(f)
-        for x, y in (((a + c) // 2, (b + d) // 2), ((a + c) // 2, b - 3 * (d - b))):   # (el nombre y, si no, el dibujo)
-            sh('input tap %d %d' % (x, y))
-            e = espera(r'^md-reader$', 6)          # (si Android pregunta con que abrirlo)
-            if e is not None and not delante():
+        time.sleep(3)
+        for x, y in (((a + c) // 2, (b + d) // 2), ((a + c) // 2, (b + d) // 2), ((a + c) // 2, b - 3 * (d - b))):
+            sh('input tap %d %d' % (x, y))         # (el nombre, otra vez, y el dibujo: Archivos de Android 11 a veces no se entera)
+            time.sleep(4)
+            if delante():
+                return
+            e = busca(r'^md-reader$')              # (si Android pregunta con que abrirlo)
+            if e is not None:
                 toca(e)
                 u = espera(r'^(Just once|Solo una vez|Una vez)$', 6, 'Button')
                 if u is not None:
                     toca(u)
-            if delante():
                 return
     p = tras(tocar_en_archivos, 40)
     bien(es(p, 'prueba.md', DOC), 'al tocar un .md en Archivos, se abre con md-reader')
