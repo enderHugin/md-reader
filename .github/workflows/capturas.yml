@@ -1,0 +1,35 @@
+# capturas.yml
+name: Fotos para la tienda
+# Las fotos de la ficha de la Microsoft Store, en un Windows: md-reader en modo tienda, con documentos inventados. No publica nada.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fotos]
+    paths: ['tools/store/capturas/**', .github/workflows/capturas.yml]
+permissions:
+  contents: read
+jobs:
+  fotos:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12.10' }
+      - name: Pantalla de 1920x1200
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1200 -Force } catch { "Set-DisplayResolution: $_" }
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+      - name: Fotos
+        shell: pwsh
+        run: |
+          pip install markdown-it-py==3.0.0 pillow > $null
+          $app = "$env:RUNNER_TEMP\app"; New-Item -ItemType Directory $app > $null
+          Copy-Item md_reader.py $app; Copy-Item assets $app -Recurse; Set-Content "$app\store.txt" "tienda"
+          $env:APPDATA = "$env:RUNNER_TEMP\datos"; New-Item -ItemType Directory $env:APPDATA > $null
+          python tools\store\capturas\capturas.py $app "$env:GITHUB_WORKSPACE\fotos"
+          Get-ChildItem fotos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos-tienda, path: fotos }

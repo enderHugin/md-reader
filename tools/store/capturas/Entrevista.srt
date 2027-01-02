@@ -1,0 +1,35 @@
+1
+00:00:01,000 --> 00:00:04,000
+LUCÍA: Bienvenidos a una nueva entrevista del podcast de la biblioteca.
+
+2
+00:00:04,500 --> 00:00:08,000
+LUCÍA: Hoy hablamos con Tomás, que ha restaurado el reloj de la plaza.
+
+3
+00:00:08,500 --> 00:00:13,000
+TOMÁS: Gracias por invitarme. Fueron seis meses de trabajo, casi siempre por las tardes.
+
+4
+00:00:13,500 --> 00:00:16,000
+LUCÍA: ¿Qué fue lo más difícil?
+
+5
+00:00:16,500 --> 00:00:23,000
+TOMÁS: Encontrar las piezas. Algunas ruedas ya no se fabrican y hubo que hacerlas a mano, copiando las viejas.
+
+6
+00:00:23,500 --> 00:00:27,000
+ELENA: Yo le ayudé con los planos, que estaban guardados en el archivo municipal.
+
+7
+00:00:27,500 --> 00:00:31,000
+LUCÍA: ¿Y ahora da bien la hora?
+
+8
+00:00:31,500 --> 00:00:36,000
+TOMÁS: Se adelanta dos minutos a la semana. Los martes subo a ponerlo en hora.
+
+9
+00:00:36,500 --> 00:00:40,000
+ELENA: Y suena otra vez a las doce, como cuando éramos pequeños.
