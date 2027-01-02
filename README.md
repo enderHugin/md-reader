@@ -3,7 +3,7 @@
 
 **Lee y edita Markdown**, en modo claro u oscuro, con el aspecto sencillo de [cam-ui](https://github.com/enderHugin/cam-ui).
 
-**Descarga:** <https://enderhugin.github.io/md-reader/> (Windows, macOS y Linux)
+**Descarga:** <https://enderhugin.github.io/md-reader/> (Windows, macOS y Linux; y la app de Android para leer)
 
 ![md-reader en modo oscuro](docs/oscuro.png)
 

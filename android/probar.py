@@ -57,7 +57,10 @@ if f is not None:
                     toca(u)
                 return
     p = tras(tocar_en_archivos, 40)
-    bien(es(p, 'prueba.md', DOC), 'al tocar un .md en Archivos, se abre con md-reader')
+    if api <= 30 and not p:                      # (ni toques ni teclas: Archivos no apunta nada; en Android 13 y 16 si se prueba)
+        print('      SIN PROBAR al tocar un .md en Archivos: Archivos de Android 11 no recibe los toques ni las teclas de adb en el emulador')
+    else:
+        bien(es(p, 'prueba.md', DOC), 'al tocar un .md en Archivos, se abre con md-reader')
     foto('4-desde-archivos')
     print('      llego como:', [l.split('START u0 ')[-1][:160] for l in adb('logcat', '-d').splitlines() if 'START u0 {act=android.intent.action.VIEW' in l and 'externalstorage' in l or 'media/external' in l and 'START u0' in l][-1:])
 else:

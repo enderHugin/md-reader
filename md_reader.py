@@ -17,7 +17,7 @@ import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "md-reader"
-APP_VERSION = "0.3.0"
+APP_VERSION = "1.0.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

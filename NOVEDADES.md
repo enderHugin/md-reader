@@ -1,6 +1,10 @@
 <!-- NOVEDADES.md -->
 # Novedades de md-reader
 
+## 1.0.0 — 2027-01-02
+- **App de Android**, para leer: abre los `.md` que tocas en *Archivos* o en un adjunto de correo, y lo que compartes con ella desde otra app, y los pinta igual que la exportación a HTML del PC (una prueba lo compara documento a documento). En claro u oscuro (sigue al móvil o lo eliges tú, y lo recuerda), con índice, botón «Volver» tras seguir un enlace, tamaño de letra y las transcripciones con sus colores y columnas. Solo lee: no pide permisos para tus archivos, no los cambia y no entra en internet por un documento. La de la página se actualiza sola; la de Google Play, cuando esté, la pone al día Google Play.
+- **Versión 1.0.0**: la Microsoft Store no admite versiones que empiecen por 0. El paquete de la tienda ya lleva el nombre reservado (Valivan.md-reader).
+
 ## 0.3.0 — 2027-01-01
 - **Preparado para la Microsoft Store.** El mismo programa sale también como paquete MSIX, que se instala y se prueba solo en un Windows. Dentro de la tienda no se actualiza solo (las versiones nuevas las reparte la tienda), no toca el registro (las asociaciones de `.md`, `.srt`, `.vtt` y `.mdtema` las declara el paquete), no escribe en la carpeta del programa y no enlaza donaciones.
 - `LICENCIAS.md`: lo que va dentro del paquete (Python, Tcl/Tk, markdown-it-py, mdurl, Pillow) y sus licencias, todas compatibles con venderlo.

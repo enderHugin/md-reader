@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>md-reader · lee y edita Markdown</title>
-<meta name="description" content="md-reader lee Markdown con su formato de verdad y lo edita tal cual, en modo claro u oscuro. Lector, editor y los dos a la vez. Gratis, para Windows, macOS y Linux.">
+<meta name="description" content="md-reader lee Markdown con su formato de verdad y lo edita tal cual, en modo claro u oscuro. Lector, editor y los dos a la vez. Gratis, para Windows, macOS y Linux, y en Android para leer.">
 <meta property="og:title" content="md-reader · lee y edita Markdown">
 <meta property="og:description" content="Lector, editor y los dos a la vez, en claro u oscuro. Gratis.">
 <meta property="og:type" content="website">
@@ -27,7 +27,7 @@
  ],
  "description": "Lector y editor de Markdown para el escritorio: lee con formato, edita el texto tal cual o las dos cosas a la vez, en modo claro u oscuro.",
  "url": "https://enderhugin.github.io/md-reader/",
- "operatingSystem": "Windows, macOS, Linux",
+ "operatingSystem": "Windows, macOS, Linux, Android",
  "applicationCategory": "DeveloperApplication",
  "inLanguage": [
   "es",
@@ -349,6 +349,7 @@ footer span:first-child { margin-right: auto; }
           <button type="button" data-os="win" aria-pressed="true">Windows</button>
           <button type="button" data-os="mac" aria-pressed="false">macOS</button>
           <button type="button" data-os="linux" aria-pressed="false">Linux</button>
+          <button type="button" data-os="android" aria-pressed="false">Android</button>
         </div>
         <ol class="steps" data-os="win">
           <li><h3 data-en="Download the installer">Descarga el instalador</h3><p data-en="One small file, <a href='dl/md-reader-instalar.cmd' download>md-reader-instalar.cmd</a>. You can read it before running it.">Un archivo pequeño, <a href="dl/md-reader-instalar.cmd" download>md-reader-instalar.cmd</a>. Puedes leerlo antes de ejecutarlo.</p></li>
@@ -366,6 +367,11 @@ footer span:first-child { margin-right: auto; }
             <code class="oneline">curl -fsSL __BASE_URL__/dl/md-reader-instalar.sh | bash</code>
             <p data-en="No sudo: everything goes into your user folder.">Sin sudo: todo va a tu carpeta de usuario.</p></li>
           <li><h3 data-en="Find it in your applications menu">Encuéntralo en el menú de aplicaciones</h3><p data-en="It leaves a launcher (md-reader.desktop) in the applications menu, opens when it finishes, and appears in “Open with” for .md, .srt and .vtt files.">Deja su acceso (md-reader.desktop) en el menú de aplicaciones, se abre al terminar y aparece en el «Abrir con» de los .md, .srt y .vtt.</p></li>
+        </ol>
+        <ol class="steps" data-os="android" hidden>
+          <li><h3 data-en="Download the app">Descarga la app</h3><p data-en="From the phone, <a href='app/md-reader.apk?v=fa9ecb3211' download>md-reader.apk · 133 KB</a>. Android 7 or newer.">Desde el móvil, <a href="app/md-reader.apk?v=fa9ecb3211" download>md-reader.apk · 133 KB</a>. Android 7 o superior.</p></li>
+          <li><h3 data-en="Install it">Instálala</h3><p data-en="Open the download. The first time, Android asks you to allow installing apps from your browser (“Settings” ▸ allow), because it does not come from Google Play.">Abre la descarga. La primera vez, Android pide permitir que tu navegador instale aplicaciones («Ajustes» ▸ permitir), porque no viene de Google Play.</p></li>
+          <li><h3 data-en="Tap any .md">Toca cualquier .md</h3><p data-en="In Files, in an email attachment, or “Share” ▸ md-reader from another app: it reads them like on the computer, light or dark, with index, text size and transcripts with their colours. It only reads: it never changes your files.">En Archivos, en un adjunto de correo o con «Compartir» ▸ md-reader desde otra app: los lee como en el ordenador, en claro u oscuro, con índice, tamaño de letra y las transcripciones con sus colores. Solo lee: nunca cambia tus archivos.</p></li>
         </ol>
       </div>
       <div class="manual">
@@ -395,6 +401,10 @@ python md_reader.py notas.md</code>
     <details>
       <summary data-en="Does it send anything anywhere?">¿Envía algo a alguna parte?</summary>
       <p data-en="No. It only connects to this page to check for updates. Your documents stay on your computer.">No. Solo se conecta a esta página para mirar si hay actualizaciones. Tus documentos se quedan en tu ordenador.</p>
+    </details>
+    <details>
+      <summary data-en="Is there an Android app?">¿Hay app para Android?</summary>
+      <p data-en="Yes, for reading: it opens the .md files you tap in Files or in an email, and whatever you share with it, and shows them like the computer version (light or dark, index, transcripts). It does not edit. It asks for no permissions to read your documents, does not connect to the internet because of a document and updates itself from this page: from Android 12 on, without asking once you allow it the first time.">Sí, para leer: abre los .md que tocas en Archivos o en un correo, y lo que compartes con ella, y los enseña como la versión del ordenador (claro u oscuro, índice, transcripciones). No edita. No pide permisos para leer tus documentos, no entra en internet por un documento y se actualiza sola desde esta página: desde Android 12, sin preguntar una vez que se lo permites la primera vez.</p>
     </details>
     <details>
       <summary data-en="Does it update itself?">¿Se actualiza solo?</summary>
@@ -526,23 +536,26 @@ python md_reader.py notas.md</code>
 
   /* ---------- descarga segun el sistema ---------- */
   var ua = navigator.userAgent, plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
-  var os = /Win/i.test(plat + ua) ? "win" : (/Mac/i.test(plat) && !/iPhone|iPad/.test(ua)) ? "mac" : /Linux|X11/i.test(plat + ua) && !/Android/i.test(ua) ? "linux" : "";
+  var os = /Android/i.test(ua) ? "android" : /Win/i.test(plat + ua) ? "win" : (/Mac/i.test(plat) && !/iPhone|iPad/.test(ua)) ? "mac" : /Linux|X11/i.test(plat + ua) && !/Android/i.test(ua) ? "linux" : "";
   var dl = document.getElementById("download"), dlLabel = document.getElementById("dl-label"), dlNote = document.getElementById("dl-note");
   var TXT = {
-    es: { win: "Descargar para Windows", mac: "Descargar para macOS", linux: "Descargar para Linux", none: "Para Windows, macOS y Linux",
+    es: { win: "Descargar para Windows", mac: "Descargar para macOS", linux: "Descargar para Linux", android: "Descargar para Android", none: "Para Windows, macOS y Linux",
           nwin: "Gratis y sin anuncios. Un clic: trae todo lo que necesita, no hace falta tener Python. Windows 10 u 11.",
           nmac: "Gratis y sin anuncios. Descomprime el zip y abre el instalador con clic derecho ▸ Abrir. macOS 11 o superior.",
           nlinux: "Gratis y sin anuncios. Ejecútalo con bash; usa el Python de tu sistema con python3-tk (más abajo, cómo).",
+          nandroid: "Gratis y sin anuncios. La app para leer tus .md en el móvil; se actualiza sola. Android 7 o superior.",
           title: "md-reader · lee y edita Markdown" },
-    en: { win: "Download for Windows", mac: "Download for macOS", linux: "Download for Linux", none: "For Windows, macOS and Linux",
+    en: { win: "Download for Windows", mac: "Download for macOS", linux: "Download for Linux", android: "Download for Android", none: "For Windows, macOS and Linux",
           nwin: "Free, no ads. One click: it brings everything it needs, you don't need Python installed. Windows 10 or 11.",
           nmac: "Free, no ads. Unzip it and open the installer with right click ▸ Open. macOS 11 or newer.",
           nlinux: "Free, no ads. Run it with bash; it uses your system's Python with python3-tk (how, below).",
+          nandroid: "Free, no ads. The app to read your .md files on the phone; it updates itself. Android 7 or newer.",
           title: "md-reader · read and edit Markdown" }
   };
   function setDownload() {
     var T = TXT[lang];
     if (os === "mac") { dl.href = "dl/md-reader-instalar-macos.zip"; dlLabel.textContent = T.mac; dlNote.textContent = T.nmac; }
+    else if (os === "android") { dl.href = "app/md-reader.apk?v=fa9ecb3211"; dlLabel.textContent = T.android; dlNote.textContent = T.nandroid; }
     else if (os === "linux") { dl.href = "dl/md-reader-instalar.sh"; dlLabel.textContent = T.linux; dlNote.textContent = T.nlinux; }
     else { dl.href = "dl/md-reader-instalar.cmd"; dlLabel.textContent = T.win; dlNote.textContent = T.nwin; }
   }
@@ -554,6 +567,7 @@ python md_reader.py notas.md</code>
   document.querySelectorAll(".os-tabs button").forEach(function (b) { b.addEventListener("click", function () { showOs(b.getAttribute("data-os")); }); });
   if (os === "mac") showOs("mac");
   if (os === "linux") showOs("linux");
+  if (os === "android") showOs("android");
 
   /* ---------- idioma ---------- */
   function stored() { try { return localStorage.getItem("mdreader-lang"); } catch (e) { return null; } }
