@@ -42,8 +42,10 @@ if f is not None:
     def tocar_en_archivos():
         a, b, c, d = caja(f)
         time.sleep(3)
-        for x, y in (((a + c) // 2, (b + d) // 2), ((a + c) // 2, (b + d) // 2), ((a + c) // 2, b - 3 * (d - b))):
-            sh('input tap %d %d' % (x, y))         # (el nombre, otra vez, y el dibujo: Archivos de Android 11 a veces no se entera)
+        x, y = (a + c) // 2, (b + d) // 2
+        for orden in ('input tap %d %d' % (x, y), 'input touchscreen swipe %d %d %d %d 60' % (x, y, x, y),
+                      'input keyevent 61; input keyevent 61; input keyevent 66', 'input keyevent 20; input keyevent 66'):
+            sh(orden)                              # (Archivos de Android 11 no se entera de los toques de adb: tambien con el teclado)
             time.sleep(4)
             if delante():
                 return
@@ -68,7 +70,7 @@ bien(es(p, 'prueba.md', DOC), 'un adjunto de correo (application/octet-stream, s
 foto('5-correo')
 bien(p.get('titulos') == [DOC, 'Índice de cosas', 'Una tabla', 'Índice de cosas'], 'con sus titulos: %s' % p.get('titulos'))
 bien(p.get('tablas') == 1 and p.get('fin', '').endswith('FIN-DE-LA-PRUEBA'), 'la tabla y el documento entero')
-bien(busca(r'Una cita') is not None or api >= 34, 'lo que se ve lo lee tambien la accesibilidad de Android')
+bien(espera(r'Una cita', 20) is not None or api >= 34, 'lo que se ve lo lee tambien la accesibilidad de Android')
 p = tras(lambda: enviar('view', 'transcripcion.md', 'text/markdown'))
 bien(es(p, 'transcripcion.md', 'Transcripción de prueba'), 'un adjunto text/markdown tambien (y cambia al nuevo documento)')
 bien(p.get('transcripcion') == 4 and p.get('tablas') == 1, 'la transcripcion sale en columnas, con sus 4 intervenciones')
