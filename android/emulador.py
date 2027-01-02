@@ -45,7 +45,7 @@ def caja(n):
 
 def busca(pat, clase=None):
     for n in nodos():
-        if re.search(pat, (n.get('text') or '') + ' ' + (n.get('content-desc') or ''), re.I) and (not clase or clase in n.get('class')):
+        if any(re.search(pat, v or '', re.I) for v in (n.get('text'), n.get('content-desc'))) and (not clase or clase in n.get('class')):
             return n
 
 
@@ -102,3 +102,51 @@ def titulo():
         if (n.get('resource-id') or '').endswith('mdr-nombre'):
             return n.get('text') or n.get('content-desc')
     return None
+
+
+def pintados():
+    """Lo que la app dice haber pintado (solo lo apunta con log.tag.md-reader-prueba en DEBUG, que pone la prueba)."""
+    import json
+    out = []
+    for l in adb('logcat', '-d', '-s', 'md-reader:I').splitlines():
+        if 'pintado ' in l:
+            try:
+                out.append(json.loads(l.split('pintado ', 1)[1]))
+            except Exception:
+                pass
+    return out
+
+
+def tras(accion, s=40):
+    """Hace algo y espera a que la app pinte un documento; devuelve lo pintado (o {} si no pinta nada)."""
+    n0 = len(pintados())
+    accion()
+    t = time.time()
+    while time.time() - t < s:
+        p = pintados()
+        if len(p) > n0:
+            time.sleep(1.5)
+            return p[-1]
+        quita_avisos()
+        time.sleep(1)
+    return {}
+
+
+def boton(pat, derecha):
+    """Un boton de la barra de la pagina: por su nombre o, si el WebView aun no lo cuenta, por su sitio (derecha: del borde al
+    centro del boton, en px de la pagina)."""
+    n = busca(pat)
+    if n is not None:
+        return caja(n)
+    w = [x for x in nodos() if x.get('class') == 'android.webkit.WebView']
+    if not w:
+        return None
+    a, b, c, d = caja(w[0])
+    k = int(re.findall(r'(\d+)', sh('wm density'))[-1]) / 160.0
+    x, y = int(c - derecha * k), int(b + 27 * k)
+    return [x - 2, y - 2, x + 2, y + 2]
+
+
+def pulsa(cj):
+    a, b, c, d = cj
+    sh('input tap %d %d' % ((a + c) // 2, (b + d) // 2))

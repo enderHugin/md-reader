@@ -27,14 +27,19 @@
 
   if (document.getElementById('mdr-volver')) MDR_VOLVER();
   MDR_TEMA();
+  // si no se ha elegido claro u oscuro, el del movil (lo dice la app: en los Android antiguos la pagina no lo sabe)
+  var raiz = document.documentElement, elegido = null;
+  try { elegido = localStorage.getItem('md-reader-theme'); } catch (e) {}
+  if (!elegido && typeof datos.oscuro === 'boolean' && datos.oscuro !== (raiz.getAttribute('data-theme') === 'dark')) {
+    document.getElementById('theme').click();
+    try { localStorage.removeItem('md-reader-theme'); } catch (e) {}
+  }
 
   // la app pinta las barras del sistema a juego
-  var raiz = document.documentElement;
   function avisaTema() {
     location.href = 'mdr:tema:' + (raiz.getAttribute('data-theme') === 'dark' ? 'oscuro' : 'claro');
   }
   new MutationObserver(avisaTema).observe(raiz, { attributes: true, attributeFilter: ['data-theme'] });
-  setTimeout(avisaTema, 0);
 
   // tamano de letra (se recuerda)
   var PASOS = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2.1], z = 2;
@@ -64,4 +69,12 @@
   });
   document.getElementById('mdr-indice').addEventListener('click', function () { panel.hidden = false; });
   panel.addEventListener('click', function () { panel.hidden = true; });
+
+  // listo: la app pinta las barras a juego (y, solo si la prueba lo pide, apunta en el registro lo que se ha pintado)
+  var txt = doc.textContent.replace(/\s+/g, ' ').trim();
+  location.href = 'mdr:listo:' + encodeURIComponent(JSON.stringify({
+    tema: raiz.getAttribute('data-theme') === 'dark' ? 'oscuro' : 'claro', nombre: datos.nombre,
+    titulos: Array.prototype.map.call(hs, function (h) { return h.textContent; }).slice(0, 40),
+    tablas: doc.querySelectorAll('table').length, transcripcion: doc.querySelectorAll('.transcript tr, span.i').length,
+    aviso: datos.aviso || '', caracteres: txt.length, fin: txt.slice(-40) }));
 })();

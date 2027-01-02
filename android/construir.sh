@@ -98,7 +98,7 @@ h = hashlib.sha1(d).hexdigest()[:10]
 kb = max(1, round(len(d) / 1024))
 p = raiz + '/site/index.html'
 s = open(p, encoding='utf-8').read()
-n = re.sub(r'app/md-reader\.apk(?:\?v=[0-9a-f]+)?"', 'app/md-reader.apk?v=%s"' % h, s)
+n = re.sub(r'app/md-reader\.apk(?:\?v=[0-9a-f]+)?(["\'])', lambda m: 'app/md-reader.apk?v=%s%s' % (h, m.group(1)), s)
 n = re.sub(r'\.apk · \d+ KB', '.apk · %d KB' % kb, n)
 if n != s:
     open(p, 'w', encoding='utf-8').write(n)

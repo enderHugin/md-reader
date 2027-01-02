@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -251,6 +252,7 @@ public class MainActivity extends Activity {
             j.put("nombre", titulo);
             j.put("texto", md);
             if (aviso != null) j.put("aviso", aviso);
+            j.put("oscuro", (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
             String datos = j.toString().replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
             String p = plantilla.replace("@NONCE@", nonce).replace("@DATOS@", datos);
             setTitle(titulo);
@@ -279,6 +281,7 @@ public class MainActivity extends Activity {
             if ("abrir".equals(q)) elegir();
             else if ("acerca".equals(q)) acerca();
             else if ("inicio".equals(q)) bienvenida(null);
+            else if (q.startsWith("listo:")) listo(q.substring(6));
             else if ("tema:oscuro".equals(q)) colores(true);
             else if ("tema:claro".equals(q)) colores(false);
             return true;
@@ -296,6 +299,17 @@ public class MainActivity extends Activity {
             }
         }
         return true;
+    }
+
+    /** La pagina ha pintado el documento. Lo que dice solo se apunta en el registro si lo pide la prueba
+     *  (adb shell setprop log.tag.md-reader-prueba DEBUG): si no, no se apunta nada de los documentos. */
+    void listo(String json) {
+        try {
+            JSONObject j = new JSONObject(json);
+            colores("oscuro".equals(j.optString("tema")));
+            if (Log.isLoggable("md-reader-prueba", Log.DEBUG)) Log.i("md-reader", "pintado " + json);
+        } catch (Exception ignored) {
+        }
     }
 
     void elegir() {

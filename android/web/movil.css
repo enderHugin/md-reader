@@ -16,9 +16,9 @@ body { max-width: none; padding: 0 0 calc(76px + env(safe-area-inset-bottom)); }
 .mdr-img { color: var(--muted); font-style: italic; }
 #mdr-volver { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom));
   height: 44px; max-width: calc(100vw - 32px); z-index: 6; }
-#mdr-panel { position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .4); }
+#mdr-panel { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10; background: rgba(0, 0, 0, .4); }
 #mdr-panel[hidden] { display: none; }
-#mdr-lista { position: absolute; top: 0; right: 0; bottom: 0; width: min(86vw, 380px); overflow: auto; background: var(--bg);
+#mdr-lista { position: absolute; top: 0; right: 0; bottom: 0; width: 86vw; max-width: 380px; overflow: auto; background: var(--bg);
   padding: 8px 0 24px; box-shadow: -2px 0 12px rgba(0, 0, 0, .25); }
 #mdr-lista h2 { margin: 8px 18px 6px; font-size: 1.1em; border: none; }
 #mdr-lista a { display: block; padding: 11px 18px; color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line);

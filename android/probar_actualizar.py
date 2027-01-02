@@ -63,12 +63,12 @@ def abre():
 api = int(sh('getprop ro.build.version.sdk'))
 threading.Thread(target=http.server.ThreadingHTTPServer(('0.0.0.0', 8600), W).serve_forever, daemon=True).start()
 sh('logcat -c')
+sh('setprop log.tag.md-reader-prueba DEBUG')
 
 # 1) sin nada nuevo: no molesta (salvo, desde Android 12, pedir una vez el permiso)
 pon('esta', 9999, 'prueba')
 instala()
-enviar('view', 'prueba.md')
-bien(espera(r'Prueba de md-reader en el m', 60) is not None, 'la version de ahora abre un documento')
+bien(tras(lambda: enviar('view', 'prueba.md'), 60).get('nombre') == 'prueba.md', 'la version de ahora abre un documento')
 bien(busca('Hay una versi') is None, 'sin version nueva, no dice que la haya')
 if api >= 31:
     foto('a1-permiso')
@@ -101,8 +101,7 @@ if api >= 31:
     sh('input keyevent 3')
     bien(hasta(lambda: version() == 10000, 120), 'al salir se actualiza sola, sin preguntar')
     rastro()
-    enviar('view', 'prueba.md')
-    bien(espera(r'Prueba de md-reader en el m', 60) is not None, 'y la nueva abre documentos')
+    bien(tras(lambda: enviar('view', 'prueba.md'), 60).get('nombre') == 'prueba.md', 'y la nueva abre documentos')
     foto('a5-actualizada')
     bien(busca('Hay una versi|actualice sola') is None, 'ya no avisa de nada')
 
