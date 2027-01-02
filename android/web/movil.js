@@ -42,7 +42,8 @@
     auto = false;
     if (!elegido) { try { localStorage.removeItem('md-reader-theme'); } catch (e) {} }
   }
-  boton.addEventListener('click', function () { if (!auto) aMano = true; });
+  // (en captura, en el documento: antes que el boton, que cambia el tema y dispara el aviso)
+  document.addEventListener('click', function (e) { if (!auto && boton.contains(e.target)) aMano = true; }, true);
 
   // la app pinta las barras del sistema a juego
   function avisaTema() {
